@@ -16,6 +16,8 @@ export type HeatmapLayer = 'composite' | 'wind' | 'rain' | 'snow'
 
 interface Props {
   hour: number
+  maxHour: number
+  validAtLabel: string | null
   playing: boolean
   layer: HeatmapLayer
   onHourChange: (h: number) => void
@@ -25,6 +27,8 @@ interface Props {
 
 export function HeatmapControls({
   hour,
+  maxHour,
+  validAtLabel,
   playing,
   layer,
   onHourChange,
@@ -33,17 +37,20 @@ export function HeatmapControls({
 }: Props) {
   const onHourRef = useRef(onHourChange)
   const hourRef = useRef(hour)
+  const maxRef = useRef(maxHour)
   onHourRef.current = onHourChange
   hourRef.current = hour
+  maxRef.current = maxHour
 
   useEffect(() => {
     if (!playing) return
     const id = window.setInterval(() => {
-      const next = hourRef.current >= 48 ? 0 : hourRef.current + 1
+      const cap = maxRef.current
+      const next = hourRef.current >= cap ? 0 : hourRef.current + 1
       onHourRef.current(next)
-    }, 400)
+    }, 450)
     return () => window.clearInterval(id)
-  }, [playing])
+  }, [playing, maxHour])
 
   return (
     <Box
@@ -52,27 +59,34 @@ export function HeatmapControls({
         left: 16,
         right: 16,
         bottom: 16,
-        bgcolor: 'rgba(255,255,255,0.94)',
+        bgcolor: 'rgba(255,255,255,0.96)',
         borderRadius: 2,
         p: 1.5,
-        boxShadow: 2,
+        boxShadow: '0 8px 28px rgba(15,23,42,0.12)',
         zIndex: 2,
       }}
     >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1 }}>
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5, flexWrap: 'wrap' }}>
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-          Corridor forecast
+          Timeline scrubber
         </Typography>
         <Chip size="small" color="primary" label={`+${hour}h from departure`} />
-        <Box sx={{ flex: 1 }} />
+        {validAtLabel && (
+          <Chip size="small" variant="outlined" label={validAtLabel} sx={{ maxWidth: '100%' }} />
+        )}
+        <Box sx={{ flex: 1, minWidth: 8 }} />
         <IconButton size="small" onClick={() => onPlayingChange(!playing)} aria-label="Play forecast">
           {playing ? <PauseIcon /> : <PlayArrowIcon />}
         </IconButton>
       </Stack>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
+        Move the slider to fast-forward your trip and preview corridor weather. The truck marker shows
+        where you&apos;d be on the selected route; hazard clouds update for that forecast hour.
+      </Typography>
       <Slider
         value={hour}
         min={0}
-        max={48}
+        max={maxHour}
         step={1}
         valueLabelDisplay="auto"
         valueLabelFormat={(v) => `+${v}h`}

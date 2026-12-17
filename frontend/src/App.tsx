@@ -102,6 +102,12 @@ function App() {
             bbox={result?.corridor_bbox ?? null}
             origin={result?.origin ?? null}
             destination={result?.destination ?? null}
+            departureAt={result?.departure_at ?? null}
+            planToken={
+              result
+                ? `${result.departure_at}-${result.origin.lat}-${result.destination.lat}`
+                : null
+            }
             planning={mutation.isPending}
           />
         }

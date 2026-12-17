@@ -1,3 +1,4 @@
+import LocalShippingIcon from '@mui/icons-material/LocalShipping'
 import PlaceIcon from '@mui/icons-material/Place'
 import {
   Box,
@@ -14,7 +15,9 @@ import Map, { Layer, Marker, NavigationControl, Popup, Source } from 'react-map-
 import { getMapStyle } from '../mapStyle'
 import type { Checkpoint, HeatmapData, Place, RouteOption } from '../types'
 import { riskColors } from '../theme'
+import { positionAlongRoute, simTimeMs } from '../utils/routePosition'
 import { HeatmapControls, type HeatmapLayer } from './HeatmapControls'
+import { MapEmptyHint } from './MapEmptyHint'
 import { RiskLegend } from './RiskLegend'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
@@ -25,7 +28,9 @@ interface Props {
   bbox: [number, number, number, number] | null
   origin: Place | null
   destination: Place | null
+  departureAt: string | null
   planning: boolean
+  planToken: string | null
 }
 
 function nearestCheckpointRisk(
@@ -76,6 +81,63 @@ function heatWeight(
   return p.weight
 }
 
+function heatmapColorExpr(layer: HeatmapLayer): unknown {
+  if (layer === 'wind') {
+    return [
+      'interpolate',
+      ['linear'],
+      ['heatmap-density'],
+      0,
+      'rgba(3,169,244,0)',
+      0.4,
+      'rgba(3,169,244,0.45)',
+      0.75,
+      'rgba(21,101,192,0.75)',
+      1,
+      'rgba(13,71,161,0.92)',
+    ]
+  }
+  if (layer === 'rain') {
+    return [
+      'interpolate',
+      ['linear'],
+      ['heatmap-density'],
+      0,
+      'rgba(79,195,247,0)',
+      0.45,
+      'rgba(2,136,209,0.55)',
+      1,
+      'rgba(1,87,155,0.9)',
+    ]
+  }
+  if (layer === 'snow') {
+    return [
+      'interpolate',
+      ['linear'],
+      ['heatmap-density'],
+      0,
+      'rgba(236,239,241,0)',
+      0.45,
+      'rgba(176,190,197,0.65)',
+      1,
+      'rgba(96,125,139,0.92)',
+    ]
+  }
+  return [
+    'interpolate',
+    ['linear'],
+    ['heatmap-density'],
+    0,
+    'rgba(46,125,50,0)',
+    0.35,
+    'rgba(249,168,37,0.55)',
+    0.65,
+    'rgba(239,108,0,0.8)',
+    1,
+    'rgba(198,40,40,0.95)',
+  ]
+}
+
 export function MapView({
   routes,
   selectedId,
@@ -83,16 +145,32 @@ export function MapView({
   bbox,
   origin,
   destination,
+  departureAt,
   planning,
+  planToken,
 }: Props) {
   const mapRef = useRef<MapRef>(null)
   const [popup, setPopup] = useState<Checkpoint | null>(null)
   const [hour, setHour] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [layer, setLayer] = useState<HeatmapLayer>('composite')
-  const [layerPulse, setLayerPulse] = useState(0)
 
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0]
+
+  const maxHour = useMemo(() => {
+    if (!heatmap?.time_slices?.length) return 48
+    return Math.max(...heatmap.time_slices.map((s) => s.hour_offset))
+  }, [heatmap])
+
+  useEffect(() => {
+    setHour(0)
+    setPlaying(false)
+    setPopup(null)
+  }, [planToken])
+
+  useEffect(() => {
+    if (hour > maxHour) setHour(maxHour)
+  }, [hour, maxHour])
 
   const heatSlice = useMemo(() => {
     if (!heatmap?.time_slices.length) return null
@@ -103,7 +181,7 @@ export function MapView({
   }, [heatmap, hour])
 
   const heatGeo = useMemo(() => {
-    if (!heatSlice) return null
+    if (!heatSlice?.points.length) return null
     return {
       type: 'FeatureCollection' as const,
       features: heatSlice.points.map((p) => ({
@@ -112,11 +190,29 @@ export function MapView({
         geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
       })),
     }
-  }, [heatSlice, layer, layerPulse])
+  }, [heatSlice, layer])
+
+  const heatSourceKey = `corridor-heat-${hour}-${layer}-${heatSlice?.valid_at ?? ''}`
+
+  const truckPos = useMemo(() => {
+    if (!selected) return null
+    return positionAlongRoute(selected, hour)
+  }, [selected, hour])
+
+  const simMs = departureAt ? simTimeMs(departureAt, hour) : null
 
   useEffect(() => {
-    setLayerPulse((n) => n + 1)
-  }, [layer, hour])
+    const map = mapRef.current?.getMap()
+    if (!map || !heatGeo) return
+    const apply = () => {
+      const src = map.getSource('corridor-heat') as
+        | { setData?: (d: typeof heatGeo) => void }
+        | undefined
+      if (src?.setData) src.setData(heatGeo)
+    }
+    if (map.isStyleLoaded()) apply()
+    else map.once('idle', apply)
+  }, [heatGeo, heatSourceKey])
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
@@ -145,6 +241,18 @@ export function MapView({
     }
   }
 
+  const validAtLabel = heatSlice?.valid_at
+    ? new Date(heatSlice.valid_at).toLocaleString(undefined, {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric',
+        hour: 'numeric',
+        minute: '2-digit',
+      })
+    : null
+
+  const showEmptyHint = routes.length === 0 && !planning
+
   return (
     <Box sx={{ position: 'relative', flex: 1, width: '100%', minHeight: 420 }}>
       <Map
@@ -168,7 +276,7 @@ export function MapView({
                 paint={{
                   'line-color': isSel ? ['get', 'color'] : '#90a4ae',
                   'line-width': isSel ? 6 : 3,
-                  'line-opacity': isSel ? 0.95 : 0.45,
+                  'line-opacity': isSel ? 0.95 : 0.4,
                 }}
               />
             </Source>
@@ -176,28 +284,40 @@ export function MapView({
         })}
 
         {heatGeo && routes.length > 0 && (
-          <Source id="corridor-heat" type="geojson" data={heatGeo}>
+          <Source key={heatSourceKey} id="corridor-heat" type="geojson" data={heatGeo}>
             <Layer
               id="corridor-heat-layer"
               type="heatmap"
               paint={{
                 'heatmap-weight': ['get', 'weight'],
-                'heatmap-intensity': 1.35,
-                'heatmap-radius': 32,
-                'heatmap-opacity': 0.7,
-                'heatmap-color': [
+                'heatmap-intensity': layer === 'composite' ? 1.4 : 1.8,
+                'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 18, 9, 36, 12, 48],
+                'heatmap-opacity': 0.72,
+                'heatmap-color': heatmapColorExpr(layer) as [
                   'interpolate',
                   ['linear'],
                   ['heatmap-density'],
-                  0,
-                  'rgba(46,125,50,0)',
-                  0.35,
-                  'rgba(249,168,37,0.55)',
-                  0.65,
-                  'rgba(239,108,0,0.8)',
-                  1,
-                  'rgba(198,40,40,0.95)',
+                  ...Array<string | number>,
                 ],
+              }}
+            />
+            <Layer
+              id="corridor-heat-circles"
+              type="circle"
+              paint={{
+                'circle-radius': [
+                  'interpolate',
+                  ['linear'],
+                  ['get', 'weight'],
+                  0.05,
+                  6,
+                  1,
+                  22,
+                ],
+                'circle-color': layer === 'snow' ? '#90a4ae' : layer === 'rain' ? '#0288d1' : layer === 'wind' ? '#1565c0' : '#ef6c00',
+                'circle-opacity': 0.55,
+                'circle-stroke-width': 1,
+                'circle-stroke-color': '#ffffff',
               }}
             />
           </Source>
@@ -214,30 +334,57 @@ export function MapView({
           </Marker>
         )}
 
-        {selected?.checkpoints.map((cp, idx) => (
-          <Marker
-            key={`${cp.lat}-${idx}`}
-            longitude={cp.lng}
-            latitude={cp.lat}
-            anchor="center"
-            onClick={(e) => {
-              e.originalEvent.stopPropagation()
-              setPopup(cp)
-            }}
-          >
+        {truckPos && selected && (
+          <Marker longitude={truckPos.lng} latitude={truckPos.lat} anchor="center">
             <Box
               sx={{
-                width: 12,
-                height: 12,
+                bgcolor: '#0d47a1',
+                color: '#fff',
                 borderRadius: '50%',
-                bgcolor: riskColors[cp.risk] ?? riskColors.unknown,
-                border: '2px solid #fff',
-                boxShadow: 1,
-                cursor: 'pointer',
+                width: 40,
+                height: 40,
+                display: 'grid',
+                placeItems: 'center',
+                border: '3px solid #fff',
+                boxShadow: '0 4px 14px rgba(13,71,161,0.45)',
+                transition: 'transform 0.35s ease',
               }}
-            />
+            >
+              <LocalShippingIcon />
+            </Box>
           </Marker>
-        ))}
+        )}
+
+        {selected?.checkpoints.map((cp, idx) => {
+          const cpMs = new Date(cp.eta).getTime()
+          const reached = simMs !== null && cpMs <= simMs
+          return (
+            <Marker
+              key={`${cp.lat}-${idx}`}
+              longitude={cp.lng}
+              latitude={cp.lat}
+              anchor="center"
+              onClick={(e) => {
+                e.originalEvent.stopPropagation()
+                setPopup(cp)
+              }}
+            >
+              <Box
+                sx={{
+                  width: reached ? 14 : 11,
+                  height: reached ? 14 : 11,
+                  borderRadius: '50%',
+                  bgcolor: riskColors[cp.risk] ?? riskColors.unknown,
+                  border: '2px solid #fff',
+                  boxShadow: reached ? 2 : 0,
+                  opacity: reached ? 1 : 0.55,
+                  cursor: 'pointer',
+                  transition: 'all 0.25s ease',
+                }}
+              />
+            </Marker>
+          )
+        })}
 
         {popup && (
           <Popup
@@ -284,22 +431,7 @@ export function MapView({
         )}
       </Map>
 
-      {routes.length === 0 && !planning && (
-        <Box
-          sx={{
-            position: 'absolute',
-            inset: 0,
-            display: 'grid',
-            placeItems: 'center',
-            pointerEvents: 'none',
-            background: 'linear-gradient(transparent, rgba(255,255,255,0.35))',
-          }}
-        >
-          <Typography variant="h6" color="text.secondary" sx={{ fontWeight: 500 }}>
-            Enter origin & destination, then plan your route
-          </Typography>
-        </Box>
-      )}
+      {showEmptyHint && <MapEmptyHint />}
 
       {planning && (
         <Box
@@ -321,11 +453,13 @@ export function MapView({
         </Box>
       )}
 
-      {heatmap && routes.length > 0 && (
+      {heatmap && routes.length > 0 && heatSlice && (
         <>
           <RiskLegend layer={layer} />
           <HeatmapControls
             hour={hour}
+            maxHour={maxHour}
+            validAtLabel={validAtLabel}
             playing={playing}
             layer={layer}
             onHourChange={setHour}
