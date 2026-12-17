@@ -110,6 +110,40 @@ def _interpolate_at_distance(
     return lat1 + t * (lat2 - lat1), lng1 + t * (lng2 - lng1)
 
 
+def simplify_polyline(
+    coords: list[tuple[float, float]], max_points: int = 500
+) -> list[tuple[float, float]]:
+    if len(coords) <= max_points:
+        return coords
+    step = max(1, len(coords) // max_points)
+    simplified = [coords[i] for i in range(0, len(coords), step)]
+    if simplified[-1] != coords[-1]:
+        simplified.append(coords[-1])
+    return simplified
+
+
+def corridor_heatmap_cells(
+    coords: list[tuple[float, float]],
+    *,
+    along_step_mi: float = 18.0,
+    lateral_offsets_deg: tuple[float, ...] = (-0.12, 0.0, 0.12),
+    max_cells: int = 40,
+) -> set[tuple[float, float]]:
+    """Sample cells along route with optional lateral offsets for visible corridor heatmap."""
+    if not coords:
+        return set()
+    cum = cumulative_distances_mi(coords)
+    total = cum[-1]
+    cells: set[tuple[float, float]] = set()
+    d = 0.0
+    while d <= total and len(cells) < max_cells:
+        lat, lng = _interpolate_at_distance(coords, cum, min(d, total))
+        for off in lateral_offsets_deg:
+            cells.add((round(lat + off, 1), round(lng, 1)))
+        d += along_step_mi
+    return set(list(cells)[:max_cells])
+
+
 def bounding_box(
     coords_list: Iterable[list[tuple[float, float]]], buffer_deg: float = 0.5
 ) -> list[float]:

@@ -1,5 +1,6 @@
 import CheckCircleIcon from '@mui/icons-material/CheckCircle'
 import {
+  Alert,
   Box,
   Card,
   CardActionArea,
@@ -19,6 +20,17 @@ interface Props {
   onSelect: (id: string) => void
 }
 
+function riskBar(route: RouteOption) {
+  const s = route.summary
+  const total =
+    s.severe_mi + s.high_mi + s.moderate_mi + s.low_mi + s.unknown_mi + s.no_travel_mi || 1
+  return [
+    { key: 'severe', pct: (s.severe_mi / total) * 100, color: riskColors.severe },
+    { key: 'high', pct: (s.high_mi / total) * 100, color: riskColors.high },
+    { key: 'mod', pct: (s.moderate_mi / total) * 100, color: riskColors.moderate },
+  ]
+}
+
 export function RouteCards({
   routes,
   selectedId,
@@ -28,12 +40,12 @@ export function RouteCards({
 }: Props) {
   return (
     <Box>
-      <Typography variant="subtitle1" sx={{ fontWeight: 700 }} gutterBottom>
-        Route options
+      <Typography variant="subtitle1" sx={{ fontWeight: 700, mb: 1 }}>
+        Route comparison
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-        {reason}
-      </Typography>
+      <Alert severity="info" sx={{ mb: 1.5, py: 0.5 }}>
+        <Typography variant="body2">{reason}</Typography>
+      </Alert>
       <Stack spacing={1.25}>
         {routes.map((route) => {
           const selected = route.id === selectedId
@@ -46,15 +58,24 @@ export function RouteCards({
               sx={{
                 borderColor: selected ? 'primary.main' : 'divider',
                 borderWidth: selected ? 2 : 1,
+                bgcolor: recommended ? 'rgba(21,101,192,0.04)' : 'background.paper',
               }}
             >
               <CardActionArea onClick={() => onSelect(route.id)}>
                 <CardContent sx={{ py: 1.5, '&:last-child': { pb: 1.5 } }}>
-                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'center' }}>
-                    <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-                      Route {route.id}
-                    </Typography>
-                    <Stack direction="row" spacing={0.5}>
+                  <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                    <Box>
+                      <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
+                        Route {route.id}
+                      </Typography>
+                      <Typography variant="h6" sx={{ fontWeight: 700, color: 'primary.main' }}>
+                        {route.duration_label}
+                      </Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {route.distance_mi} mi
+                      </Typography>
+                    </Box>
+                    <Stack spacing={0.5} sx={{ alignItems: 'flex-end' }}>
                       {recommended && (
                         <Chip
                           size="small"
@@ -65,20 +86,26 @@ export function RouteCards({
                       )}
                       <Chip
                         size="small"
-                        label={avg}
+                        label={`Avg ${avg}`}
                         sx={{
                           bgcolor: riskColors[avg] ?? riskColors.unknown,
                           color: '#fff',
+                          textTransform: 'capitalize',
                         }}
                       />
                     </Stack>
                   </Stack>
-                  <Typography variant="body2" color="text.secondary">
-                    {route.duration_label} · {route.distance_mi} mi
-                  </Typography>
-                  <Typography variant="caption" component="div" sx={{ mt: 0.5 }}>
-                    Severe {route.summary.severe_mi} mi · High {route.summary.high_mi} mi · No
-                    travel {route.summary.no_travel_mi} mi
+                  <Stack direction="row" sx={{ mt: 1, height: 6, borderRadius: 1, overflow: 'hidden' }}>
+                    {riskBar(route).map((seg) => (
+                      <Box
+                        key={seg.key}
+                        sx={{ width: `${seg.pct}%`, bgcolor: seg.color, minWidth: seg.pct > 0 ? 4 : 0 }}
+                      />
+                    ))}
+                  </Stack>
+                  <Typography variant="caption" color="text.secondary" component="div" sx={{ mt: 0.75 }}>
+                    Severe {route.summary.severe_mi} mi · High {route.summary.high_mi} mi · No travel{' '}
+                    {route.summary.no_travel_mi} mi
                   </Typography>
                 </CardContent>
               </CardActionArea>

@@ -1,72 +1,61 @@
-import { Box, Paper, Typography } from '@mui/material'
-import { useMemo, useState } from 'react'
-import Map, {
-  Layer,
-  Marker,
-  NavigationControl,
-  Popup,
-  Source,
-} from 'react-map-gl/maplibre'
-import type { Checkpoint, HeatmapData, RouteOption } from '../types'
+import PlaceIcon from '@mui/icons-material/Place'
+import {
+  Box,
+  Card,
+  CardContent,
+  Chip,
+  LinearProgress,
+  Stack,
+  Typography,
+} from '@mui/material'
+import type { MapRef } from 'react-map-gl/maplibre'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Map, { Layer, Marker, NavigationControl, Popup, Source } from 'react-map-gl/maplibre'
+import { getMapStyle } from '../mapStyle'
+import type { Checkpoint, HeatmapData, Place, RouteOption } from '../types'
 import { riskColors } from '../theme'
 import { HeatmapControls, type HeatmapLayer } from './HeatmapControls'
+import { RiskLegend } from './RiskLegend'
 import 'maplibre-gl/dist/maplibre-gl.css'
-
-const MAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 
 interface Props {
   routes: RouteOption[]
   selectedId: string | null
   heatmap: HeatmapData | null
   bbox: [number, number, number, number] | null
+  origin: Place | null
+  destination: Place | null
+  planning: boolean
 }
 
-function routeGeoJson(route: RouteOption, selected: boolean) {
-  return {
-    type: 'FeatureCollection' as const,
-    features: route.polyline.map((coord, idx, arr) => {
-      if (idx === arr.length - 1) return null
-      const cp = route.checkpoints.find(
-        (c) =>
-          Math.abs(c.lat - coord[0]) < 0.5 && Math.abs(c.lng - coord[1]) < 0.5,
-      )
-      const risk = cp?.risk ?? 'low'
-      return {
-        type: 'Feature' as const,
-        properties: {
-          risk,
-          color: riskColors[risk] ?? riskColors.low,
-          width: selected ? 6 : 3,
-          opacity: selected ? 1 : 0.45,
-        },
-        geometry: {
-          type: 'LineString' as const,
-          coordinates: [
-            [coord[1], coord[0]],
-            [arr[idx + 1][1], arr[idx + 1][0]],
-          ],
-        },
-      }
-    }).filter(Boolean),
+function nearestCheckpointRisk(
+  lat: number,
+  lng: number,
+  checkpoints: Checkpoint[],
+): string {
+  if (!checkpoints.length) return 'unknown'
+  let best = checkpoints[0]
+  let bestD = Infinity
+  for (const cp of checkpoints) {
+    const d = (cp.lat - lat) ** 2 + (cp.lng - lng) ** 2
+    if (d < bestD) {
+      bestD = d
+      best = cp
+    }
   }
+  return best.risk
 }
 
-type LineFeature = {
-  type: 'Feature'
-  properties: { color: string }
-  geometry: { type: 'LineString'; coordinates: [number, number][] }
-}
-
-function selectedRouteColored(route: RouteOption) {
-  const features: LineFeature[] = []
-  const cps = route.checkpoints
+function routeColoredByRisk(route: RouteOption) {
+  const features = []
   for (let i = 0; i < route.polyline.length - 1; i++) {
-    const risk = cps[Math.min(i, Math.max(cps.length - 1, 0))]?.risk ?? 'unknown'
+    const [lat, lng] = route.polyline[i]
+    const risk = nearestCheckpointRisk(lat, lng, route.checkpoints)
     features.push({
-      type: 'Feature',
+      type: 'Feature' as const,
       properties: { color: riskColors[risk] ?? riskColors.unknown },
       geometry: {
-        type: 'LineString',
+        type: 'LineString' as const,
         coordinates: [
           [route.polyline[i][1], route.polyline[i][0]],
           [route.polyline[i + 1][1], route.polyline[i + 1][0]],
@@ -77,27 +66,41 @@ function selectedRouteColored(route: RouteOption) {
   return { type: 'FeatureCollection' as const, features }
 }
 
-export function MapView({ routes, selectedId, heatmap, bbox }: Props) {
+function heatWeight(
+  p: { weight: number; wind?: number; rain?: number; snow?: number },
+  layer: HeatmapLayer,
+): number {
+  if (layer === 'wind') return p.wind ?? p.weight
+  if (layer === 'rain') return p.rain ?? p.weight
+  if (layer === 'snow') return p.snow ?? p.weight
+  return p.weight
+}
+
+export function MapView({
+  routes,
+  selectedId,
+  heatmap,
+  bbox,
+  origin,
+  destination,
+  planning,
+}: Props) {
+  const mapRef = useRef<MapRef>(null)
   const [popup, setPopup] = useState<Checkpoint | null>(null)
   const [hour, setHour] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [layer, setLayer] = useState<HeatmapLayer>('composite')
+  const [layerPulse, setLayerPulse] = useState(0)
 
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0]
 
-  const initialView = useMemo(() => {
-    if (bbox) {
-      const [west, south, east, north] = bbox
-      return {
-        longitude: (west + east) / 2,
-        latitude: (south + north) / 2,
-        zoom: 5.5,
-      }
-    }
-    return { longitude: -87.6, latitude: 40.8, zoom: 5.5 }
-  }, [bbox])
-
-  const heatSlice = heatmap?.time_slices.find((s) => s.hour_offset === hour)
+  const heatSlice = useMemo(() => {
+    if (!heatmap?.time_slices.length) return null
+    return (
+      heatmap.time_slices.find((s) => s.hour_offset === hour) ??
+      heatmap.time_slices[Math.min(hour, heatmap.time_slices.length - 1)]
+    )
+  }, [heatmap, hour])
 
   const heatGeo = useMemo(() => {
     if (!heatSlice) return null
@@ -105,88 +108,93 @@ export function MapView({ routes, selectedId, heatmap, bbox }: Props) {
       type: 'FeatureCollection' as const,
       features: heatSlice.points.map((p) => ({
         type: 'Feature' as const,
-        properties: { weight: p.weight },
+        properties: { weight: heatWeight(p, layer) },
         geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
       })),
     }
-  }, [heatSlice])
+  }, [heatSlice, layer, layerPulse])
 
-  if (!routes.length) {
-    return (
-      <Paper sx={{ height: '100%', display: 'grid', placeItems: 'center' }}>
-        <Typography color="text.secondary">Plan a trip to see routes on the map</Typography>
-      </Paper>
+  useEffect(() => {
+    setLayerPulse((n) => n + 1)
+  }, [layer, hour])
+
+  useEffect(() => {
+    const map = mapRef.current?.getMap()
+    if (!map || !bbox) return
+    map.fitBounds(
+      [
+        [bbox[0], bbox[1]],
+        [bbox[2], bbox[3]],
+      ],
+      { padding: 48, duration: 800, maxZoom: 9 },
     )
-  }
+  }, [bbox, routes.length])
 
   return (
-    <Box sx={{ position: 'relative', height: '100%', minHeight: 420 }}>
+    <Box sx={{ position: 'relative', height: '100%', minHeight: 420, bgcolor: '#e8eef4' }}>
       <Map
-        initialViewState={initialView}
-        mapStyle={MAP_STYLE}
+        ref={mapRef}
+        initialViewState={{ longitude: -96.5, latitude: 39.5, zoom: 4 }}
+        mapStyle={getMapStyle()}
         style={{ width: '100%', height: '100%' }}
       >
         <NavigationControl position="top-right" />
 
         {routes.map((route) => {
           const isSel = route.id === selected?.id
-          if (isSel) {
-            const geo = selectedRouteColored(route)
-            return (
-              <Source key={route.id} id={`route-${route.id}`} type="geojson" data={geo}>
-                <Layer
-                  id={`route-line-${route.id}`}
-                  type="line"
-                  paint={{
-                    'line-color': ['get', 'color'],
-                    'line-width': 6,
-                  }}
-                />
-              </Source>
-            )
-          }
-          const geo = routeGeoJson(route, false)
+          const geo = routeColoredByRisk(route)
           return (
             <Source key={route.id} id={`route-${route.id}`} type="geojson" data={geo}>
               <Layer
                 id={`route-line-${route.id}`}
                 type="line"
                 paint={{
-                  'line-color': '#90a4ae',
-                  'line-width': 3,
-                  'line-opacity': 0.5,
+                  'line-color': isSel ? ['get', 'color'] : '#90a4ae',
+                  'line-width': isSel ? 6 : 3,
+                  'line-opacity': isSel ? 0.95 : 0.45,
                 }}
               />
             </Source>
           )
         })}
 
-        {heatGeo && (
+        {heatGeo && routes.length > 0 && (
           <Source id="corridor-heat" type="geojson" data={heatGeo}>
             <Layer
               id="corridor-heat-layer"
               type="heatmap"
               paint={{
                 'heatmap-weight': ['get', 'weight'],
-                'heatmap-intensity': 1.2,
-                'heatmap-radius': 28,
-                'heatmap-opacity': 0.65,
+                'heatmap-intensity': 1.35,
+                'heatmap-radius': 32,
+                'heatmap-opacity': 0.7,
                 'heatmap-color': [
                   'interpolate',
                   ['linear'],
                   ['heatmap-density'],
                   0,
                   'rgba(46,125,50,0)',
-                  0.4,
-                  'rgba(249,168,37,0.6)',
-                  0.7,
-                  'rgba(239,108,0,0.75)',
+                  0.35,
+                  'rgba(249,168,37,0.55)',
+                  0.65,
+                  'rgba(239,108,0,0.8)',
                   1,
-                  'rgba(198,40,40,0.9)',
+                  'rgba(198,40,40,0.95)',
                 ],
               }}
             />
           </Source>
+        )}
+
+        {origin && (
+          <Marker longitude={origin.lng} latitude={origin.lat} anchor="bottom">
+            <PlaceIcon sx={{ color: '#1565c0', fontSize: 36 }} />
+          </Marker>
+        )}
+        {destination && (
+          <Marker longitude={destination.lng} latitude={destination.lat} anchor="bottom">
+            <PlaceIcon sx={{ color: '#ef6c00', fontSize: 36 }} />
+          </Marker>
         )}
 
         {selected?.checkpoints.map((cp, idx) => (
@@ -221,35 +229,93 @@ export function MapView({ routes, selectedId, heatmap, bbox }: Props) {
             onClose={() => setPopup(null)}
             closeOnClick={false}
             anchor="top"
+            maxWidth="280px"
           >
-            <Typography variant="subtitle2">Checkpoint</Typography>
-            <Typography variant="caption" component="div">
-              ETA {new Date(popup.eta).toLocaleString()}
-            </Typography>
-            <Typography variant="caption" component="div">
-              Risk: {popup.risk}
-            </Typography>
-            <Typography variant="caption" component="div">
-              Wind {popup.wind_mph?.toFixed(0) ?? '—'} mph
-              {popup.wind_is_gust ? ' gust' : ''}
-            </Typography>
-            <Typography variant="caption" component="div">
-              Rain {popup.rain_inhr?.toFixed(2) ?? '—'} in/hr · Snow{' '}
-              {popup.snow_inhr?.toFixed(2) ?? '—'} in/hr
-            </Typography>
+            <Card variant="outlined" sx={{ border: 0, boxShadow: 'none' }}>
+              <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
+                <Stack
+                  direction="row"
+                  sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}
+                >
+                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
+                    Checkpoint
+                  </Typography>
+                  <Chip
+                    size="small"
+                    label={popup.risk}
+                    sx={{
+                      bgcolor: riskColors[popup.risk] ?? riskColors.unknown,
+                      color: '#fff',
+                      textTransform: 'capitalize',
+                    }}
+                  />
+                </Stack>
+                <Typography variant="caption" component="div" color="text.secondary">
+                  ETA {new Date(popup.eta).toLocaleString()}
+                </Typography>
+                <Typography variant="body2" sx={{ mt: 0.5 }}>
+                  Wind {popup.wind_mph?.toFixed(0) ?? '—'} mph
+                  {popup.wind_is_gust ? ' (gust)' : ''}
+                </Typography>
+                <Typography variant="body2">
+                  Rain {popup.rain_inhr?.toFixed(2) ?? '—'} in/hr · Snow{' '}
+                  {popup.snow_inhr?.toFixed(2) ?? '—'} in/hr
+                </Typography>
+              </CardContent>
+            </Card>
           </Popup>
         )}
       </Map>
 
-      {heatmap && (
-        <HeatmapControls
-          hour={hour}
-          playing={playing}
-          layer={layer}
-          onHourChange={setHour}
-          onPlayingChange={setPlaying}
-          onLayerChange={setLayer}
-        />
+      {routes.length === 0 && !planning && (
+        <Box
+          sx={{
+            position: 'absolute',
+            inset: 0,
+            display: 'grid',
+            placeItems: 'center',
+            pointerEvents: 'none',
+            background: 'linear-gradient(transparent, rgba(255,255,255,0.35))',
+          }}
+        >
+          <Typography variant="h6" color="text.secondary" sx={{ fontWeight: 500 }}>
+            Enter origin & destination, then plan your route
+          </Typography>
+        </Box>
+      )}
+
+      {planning && (
+        <Box
+          sx={{
+            position: 'absolute',
+            left: 0,
+            right: 0,
+            top: 0,
+            p: 2,
+            bgcolor: 'rgba(13,27,42,0.75)',
+            color: '#fff',
+            zIndex: 3,
+          }}
+        >
+          <Typography variant="body2" sx={{ mb: 1 }}>
+            Fetching truck routes and sampling weather at checkpoints…
+          </Typography>
+          <LinearProgress color="secondary" />
+        </Box>
+      )}
+
+      {heatmap && routes.length > 0 && (
+        <>
+          <RiskLegend layer={layer} />
+          <HeatmapControls
+            hour={hour}
+            playing={playing}
+            layer={layer}
+            onHourChange={setHour}
+            onPlayingChange={setPlaying}
+            onLayerChange={setLayer}
+          />
+        </>
       )}
     </Box>
   )

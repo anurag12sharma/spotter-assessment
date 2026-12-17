@@ -3,14 +3,25 @@ import type { AutosuggestItem, PlanTripResponse } from '../types'
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_BASE_URL || '/api/v1',
-  timeout: 120000,
+  timeout: 180000,
 })
 
-export async function fetchAutosuggest(q: string): Promise<AutosuggestItem[]> {
+export async function fetchAutosuggest(
+  q: string,
+  at?: { lat: number; lng: number },
+): Promise<AutosuggestItem[]> {
   const { data } = await api.get<{ items: AutosuggestItem[] }>('/geocode/autosuggest', {
-    params: { q },
+    params: {
+      q,
+      at: at ? `${at.lat},${at.lng}` : undefined,
+    },
   })
-  return data.items
+  return data.items ?? []
+}
+
+export async function resolveGeocode(q: string): Promise<AutosuggestItem> {
+  const { data } = await api.get<AutosuggestItem>('/geocode/resolve', { params: { q } })
+  return data
 }
 
 export interface PlanTripRequest {

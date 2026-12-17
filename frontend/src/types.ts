@@ -55,6 +55,9 @@ export interface HeatmapPoint {
   lat: number
   lng: number
   weight: number
+  wind?: number
+  rain?: number
+  snow?: number
 }
 
 export interface HeatmapSlice {

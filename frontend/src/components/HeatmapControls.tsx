@@ -31,20 +31,19 @@ export function HeatmapControls({
   onPlayingChange,
   onLayerChange,
 }: Props) {
-  const timer = useRef<number | null>(null)
+  const onHourRef = useRef(onHourChange)
+  const hourRef = useRef(hour)
+  onHourRef.current = onHourChange
+  hourRef.current = hour
 
   useEffect(() => {
-    if (!playing) {
-      if (timer.current) window.clearInterval(timer.current)
-      return
-    }
-    timer.current = window.setInterval(() => {
-      onHourChange(hour >= 48 ? 0 : hour + 1)
-    }, 350)
-    return () => {
-      if (timer.current) window.clearInterval(timer.current)
-    }
-  }, [playing, hour, onHourChange])
+    if (!playing) return
+    const id = window.setInterval(() => {
+      const next = hourRef.current >= 48 ? 0 : hourRef.current + 1
+      onHourRef.current(next)
+    }, 400)
+    return () => window.clearInterval(id)
+  }, [playing])
 
   return (
     <Box
@@ -64,9 +63,9 @@ export function HeatmapControls({
         <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
           Corridor forecast
         </Typography>
-        <Chip size="small" label={`+${hour}h`} />
+        <Chip size="small" color="primary" label={`+${hour}h from departure`} />
         <Box sx={{ flex: 1 }} />
-        <IconButton size="small" onClick={() => onPlayingChange(!playing)}>
+        <IconButton size="small" onClick={() => onPlayingChange(!playing)} aria-label="Play forecast">
           {playing ? <PauseIcon /> : <PlayArrowIcon />}
         </IconButton>
       </Stack>
@@ -87,7 +86,7 @@ export function HeatmapControls({
         onChange={(_, v) => v && onLayerChange(v)}
         sx={{ mt: 0.5 }}
       >
-        <ToggleButton value="composite">Hazard index</ToggleButton>
+        <ToggleButton value="composite">Hazard</ToggleButton>
         <ToggleButton value="wind">Wind</ToggleButton>
         <ToggleButton value="rain">Rain</ToggleButton>
         <ToggleButton value="snow">Snow</ToggleButton>

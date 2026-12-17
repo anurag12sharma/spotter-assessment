@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 import logging
-from dataclasses import asdict
 from datetime import datetime, timezone
 
-from trips.domain.geometry import bounding_box, sample_checkpoints
+from trips.domain.geometry import (
+    bounding_box,
+    corridor_heatmap_cells,
+    sample_checkpoints,
+    simplify_polyline,
+)
 from trips.domain.ranking import RouteScore, rank_routes
 from trips.domain.risk import (
     RISK_LABELS,
@@ -138,7 +142,9 @@ class TripPlanner:
                 "distance_mi": round(route.distance_mi, 1),
                 "duration_seconds": route.duration_seconds,
                 "duration_label": _format_duration(route.duration_seconds),
-                "polyline": [[lat, lng] for lat, lng in route.coords],
+                "polyline": [
+                    [lat, lng] for lat, lng in simplify_polyline(route.coords, 500)
+                ],
                 "checkpoints": checkpoint_payloads,
                 "summary": {
                     "no_travel_mi": round(miles["no_travel_mi"], 1),
@@ -169,7 +175,13 @@ class TripPlanner:
 
         heatmap = None
         if include_heatmap:
-            heatmap = self.weather.build_corridor_heatmap(heatmap_cells, departure_at)
+            rec_coords = next(
+                (r.coords for r in routes if r.route_id == recommended_id),
+                routes[0].coords,
+            )
+            corridor = corridor_heatmap_cells(rec_coords)
+            all_heat_cells = set(heatmap_cells) | corridor
+            heatmap = self.weather.build_corridor_heatmap(all_heat_cells, departure_at)
 
         return {
             "origin": {"lat": o.lat, "lng": o.lng, "label": o.label},

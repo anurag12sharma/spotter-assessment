@@ -30,7 +30,15 @@ cp .env.example .env
 
 2. Add a [HERE API key](https://developer.here.com/) as `HERE_API_KEY`. Without it, the API returns **mock data** for UI development.
 
-3. Backend:
+3. Create `frontend/.env.local` with a free [MapTiler](https://www.maptiler.com/) key for basemaps:
+
+```bash
+VITE_MAPTILER_KEY=your_maptiler_key
+```
+
+Without it, the app falls back to MapLibre demo tiles (may be less reliable).
+
+4. Backend:
 
 ```bash
 cd backend
@@ -40,7 +48,7 @@ pip install -r requirements.txt
 python manage.py runserver
 ```
 
-4. Frontend (proxies `/api` → `localhost:8000`):
+5. Frontend (proxies `/api` → `localhost:8000`):
 
 ```bash
 cd frontend
@@ -49,6 +57,8 @@ npm run dev
 ```
 
 Open http://localhost:5173
+
+See [VERIFICATION.md](VERIFICATION.md) for a pre-submission UI checklist.
 
 ### Docker Compose
 

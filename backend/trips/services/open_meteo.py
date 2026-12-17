@@ -106,7 +106,19 @@ class OpenMeteoClient:
                 w = self._sample_at_eta(series, valid_at)
                 gust = w.wind_gust_mph if w.wind_gust_mph is not None else w.wind_mph
                 score = _rough_hazard_score(gust, w.rain_inhr, w.snow_inhr, w.status)
-                points.append({"lat": lat, "lng": lng, "weight": score})
+                wind_n = min(1.0, (gust or 0) / 55.0) if w.status == "ok" else 0.05
+                rain_n = min(1.0, w.rain_inhr / 1.0) if w.status == "ok" else 0.05
+                snow_n = min(1.0, w.snow_inhr / 3.0) if w.status == "ok" else 0.05
+                points.append(
+                    {
+                        "lat": lat,
+                        "lng": lng,
+                        "weight": score,
+                        "wind": wind_n,
+                        "rain": rain_n,
+                        "snow": snow_n,
+                    }
+                )
             time_slices.append(
                 {"hour_offset": h, "valid_at": valid_at.isoformat(), "points": points}
             )

@@ -60,33 +60,64 @@ class HereClient:
             label=items[0].get("title") or query,
         )
 
-    def autosuggest(self, query: str, limit: int = 6) -> list[dict]:
+    _SUGGEST_TYPES = frozenset(
+        {"place", "address", "locality", "administrativeArea", "street", "houseNumber"}
+    )
+
+    def autosuggest(
+        self,
+        query: str,
+        limit: int = 8,
+        *,
+        at_lat: float | None = None,
+        at_lng: float | None = None,
+    ) -> list[dict]:
         if len(query.strip()) < 2:
             return []
         url = "https://autosuggest.search.hereapi.com/v1/autosuggest"
-        params = {
+        params: dict[str, Any] = {
             "q": query,
             "apiKey": self.api_key,
             "limit": limit,
             "in": "countryCode:USA,CAN",
         }
+        # HERE requires `at` when using country restriction; default to US center if map not biased.
+        if at_lat is not None and at_lng is not None:
+            params["at"] = f"{at_lat},{at_lng}"
+        else:
+            params["at"] = "39.8283,-98.5795"
         data = self._get(url, params)
         results = []
         for item in data.get("items") or []:
-            if item.get("resultType") != "place":
+            if item.get("resultType") not in self._SUGGEST_TYPES:
                 continue
-            pos = (item.get("position") or {}) if isinstance(item.get("position"), dict) else {}
-            if "lat" not in pos:
-                continue
+            label = item.get("title") or item.get("address", {}).get("label") or query
+            item_id = item.get("id") or label
+            pos = item.get("position") if isinstance(item.get("position"), dict) else {}
+            lat = pos.get("lat")
+            lng = pos.get("lng")
+            if lat is None or lng is None:
+                resolved = self._lookup_suggestion(item_id)
+                if not resolved:
+                    continue
+                lat, lng = resolved
             results.append(
-                {
-                    "id": item.get("id") or item.get("title"),
-                    "label": item.get("title") or query,
-                    "lat": pos["lat"],
-                    "lng": pos["lng"],
-                }
+                {"id": str(item_id), "label": label, "lat": float(lat), "lng": float(lng)}
             )
         return results
+
+    def _lookup_suggestion(self, item_id: str) -> tuple[float, float] | None:
+        if not item_id:
+            return None
+        url = "https://autosuggest.search.hereapi.com/v1/lookup"
+        try:
+            data = self._get(url, {"id": item_id, "apiKey": self.api_key})
+        except HereClientError:
+            return None
+        pos = data.get("position")
+        if isinstance(pos, dict) and "lat" in pos and "lng" in pos:
+            return float(pos["lat"]), float(pos["lng"])
+        return None
 
     def resolve_place(self, place: dict) -> LatLng:
         if "lat" in place and "lng" in place:

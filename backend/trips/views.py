@@ -22,13 +22,45 @@ class AutosuggestView(APIView):
 
     def get(self, request):
         q = request.query_params.get("q", "")
+        at = request.query_params.get("at")
+        at_lat, at_lng = None, None
+        if at and "," in at:
+            try:
+                lat_s, lng_s = at.split(",", 1)
+                at_lat, at_lng = float(lat_s), float(lng_s)
+            except ValueError:
+                pass
         if not settings.HERE_API_KEY:
             return Response({"items": _mock_suggestions(q)})
         try:
             client = HereClient()
-            return Response({"items": client.autosuggest(q)})
+            items = client.autosuggest(q, at_lat=at_lat, at_lng=at_lng)
+            return Response({"items": items})
         except HereClientError as exc:
             return Response({"error": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
+
+
+class GeocodeResolveView(APIView):
+    authentication_classes = []
+    permission_classes = []
+
+    def get(self, request):
+        q = request.query_params.get("q", "").strip()
+        if len(q) < 2:
+            return Response({"error": "q required"}, status=status.HTTP_400_BAD_REQUEST)
+        if not settings.HERE_API_KEY:
+            mocks = _mock_suggestions(q)
+            if mocks:
+                return Response(mocks[0])
+            return Response({"error": "not found"}, status=status.HTTP_404_NOT_FOUND)
+        try:
+            client = HereClient()
+            loc = client.geocode(q)
+            return Response(
+                {"id": q, "label": loc.label, "lat": loc.lat, "lng": loc.lng}
+            )
+        except HereClientError as exc:
+            return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
 
 
 class PlanTripView(APIView):
