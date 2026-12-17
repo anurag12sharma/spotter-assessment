@@ -1,4 +1,4 @@
-import { Box, Stack, Typography } from '@mui/material'
+import { GlassCard } from '@/components/liquid-glass'
 import type { HeatmapLayer } from './HeatmapControls'
 
 const labels: Record<HeatmapLayer, string> = {
@@ -16,30 +16,18 @@ interface Props {
 
 export function RiskLegend({ layer }: Props) {
   return (
-    <Box
-      sx={{
-        position: 'absolute',
-        top: 12,
-        left: 12,
-        bgcolor: 'rgba(255,255,255,0.92)',
-        borderRadius: 1.5,
-        px: 1.25,
-        py: 1,
-        boxShadow: 2,
-        zIndex: 2,
-      }}
+    <GlassCard
+      live
+      tint={0.9}
+      className="pointer-events-none absolute top-24 left-4 z-20 rounded-xl px-3 py-2 shadow-md lg:left-[calc(380px+1.25rem)]"
     >
-      <Typography variant="caption" sx={{ fontWeight: 700, display: 'block', mb: 0.5 }}>
-        {labels[layer]}
-      </Typography>
-      <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
+      <p className="mb-1 text-xs font-bold text-neutral-800">{labels[layer]}</p>
+      <div className="flex items-center gap-1">
         {stops.map((c) => (
-          <Box key={c} sx={{ width: 28, height: 8, borderRadius: 0.5, bgcolor: c }} />
+          <span key={c} className="h-2 w-7 rounded-sm" style={{ backgroundColor: c }} />
         ))}
-        <Typography variant="caption" color="text.secondary">
-          low → high
-        </Typography>
-      </Stack>
-    </Box>
+        <span className="ml-1 text-[10px] text-neutral-600">low → high</span>
+      </div>
+    </GlassCard>
   )
 }

@@ -14,7 +14,7 @@ React + Django application that compares up to **three HERE truck routes**, samp
 
 ## Stack
 
-- **Frontend:** React 19, TypeScript, Vite, MUI, TanStack Query, MapLibre (`react-map-gl`)
+- **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, [Liquid Glass UI](https://liquidglass.onemorethink.dev/docs) (vendored WebGL2 components), UI SDK, TanStack Query, MapLibre (`react-map-gl`)
 - **Backend:** Django 6, DRF, drf-spectacular (OpenAPI)
 - **Routing / geocode:** HERE Routing v8 (truck) + Autosuggest
 - **Weather:** Open-Meteo Forecast API
@@ -30,15 +30,13 @@ cp .env.example .env
 
 2. Add a [HERE API key](https://developer.here.com/) as `HERE_API_KEY`. Without it, the API returns **mock data** for UI development.
 
-3. Create `frontend/.env.local` with a free [MapTiler](https://www.maptiler.com/) key for basemaps:
-
-```bash
-VITE_MAPTILER_KEY=your_maptiler_key
-```
+3. Add a free [MapTiler](https://www.maptiler.com/) key as `VITE_MAPTILER_KEY` in the repo root `.env` (recommended — Vite `envDir` points at parent) or in `frontend/.env.local`.
 
 Without it, the app falls back to MapLibre demo tiles (may be less reliable).
 
-4. Backend:
+4. Liquid Glass is installed under `frontend/src/components/liquid-glass/` via shadcn (`npx shadcn add https://liquidglass.onemorethink.dev/r/liquid-glass.json`). Do not edit engine/shader files; use props and Tailwind classes.
+
+5. Backend:
 
 ```bash
 cd backend
@@ -48,7 +46,7 @@ pip install -r requirements.txt
 python manage.py runserver
 ```
 
-5. Frontend (proxies `/api` → `localhost:8000`):
+6. Frontend (proxies `/api` → `localhost:8000`):
 
 ```bash
 cd frontend

@@ -1,14 +1,4 @@
-import LocalShippingIcon from '@mui/icons-material/LocalShipping'
-import PlaceIcon from '@mui/icons-material/Place'
-import {
-  Box,
-  Card,
-  CardContent,
-  Chip,
-  LinearProgress,
-  Stack,
-  Typography,
-} from '@mui/material'
+import { MapPin, Truck } from 'lucide-react'
 import type { MapRef } from 'react-map-gl/maplibre'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Map, { Layer, Marker, NavigationControl, Popup, Source } from 'react-map-gl/maplibre'
@@ -216,6 +206,14 @@ export function MapView({
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
+    if (!map) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) return
+    map.easeTo({ pitch: playing ? 22 : 0, duration: playing ? 800 : 600 })
+  }, [playing])
+
+  useEffect(() => {
+    const map = mapRef.current?.getMap()
     if (!map || !bbox) return
     map.fitBounds(
       [
@@ -254,12 +252,12 @@ export function MapView({
   const showEmptyHint = routes.length === 0 && !planning
 
   return (
-    <Box sx={{ position: 'relative', flex: 1, width: '100%', minHeight: 420 }}>
+    <div className="relative h-full min-h-[100dvh] w-full">
       <Map
         ref={mapRef}
-        initialViewState={{ longitude: -96.5, latitude: 39.5, zoom: 4 }}
+        initialViewState={{ longitude: -96.5, latitude: 39.5, zoom: 4, pitch: 0 }}
         mapStyle={getMapStyle()}
-        style={{ width: '100%', height: '100%', minHeight: 420 }}
+        style={{ width: '100%', height: '100%', minHeight: '100dvh' }}
         onLoad={handleMapLoad}
         attributionControl={{ compact: true }}
       >
@@ -325,33 +323,20 @@ export function MapView({
 
         {origin && (
           <Marker longitude={origin.lng} latitude={origin.lat} anchor="bottom">
-            <PlaceIcon sx={{ color: '#1565c0', fontSize: 36 }} />
+            <MapPin className="size-9 text-[#1565c0] drop-shadow" aria-hidden />
           </Marker>
         )}
         {destination && (
           <Marker longitude={destination.lng} latitude={destination.lat} anchor="bottom">
-            <PlaceIcon sx={{ color: '#ef6c00', fontSize: 36 }} />
+            <MapPin className="size-9 text-[#ef6c00] drop-shadow" aria-hidden />
           </Marker>
         )}
 
         {truckPos && selected && (
           <Marker longitude={truckPos.lng} latitude={truckPos.lat} anchor="center">
-            <Box
-              sx={{
-                bgcolor: '#0d47a1',
-                color: '#fff',
-                borderRadius: '50%',
-                width: 40,
-                height: 40,
-                display: 'grid',
-                placeItems: 'center',
-                border: '3px solid #fff',
-                boxShadow: '0 4px 14px rgba(13,71,161,0.45)',
-                transition: 'transform 0.35s ease',
-              }}
-            >
-              <LocalShippingIcon />
-            </Box>
+            <div className="grid size-10 place-items-center rounded-full border-[3px] border-white bg-[#0d47a1] text-white shadow-lg transition-transform duration-300">
+              <Truck className="size-5" aria-hidden />
+            </div>
           </Marker>
         )}
 
@@ -369,17 +354,14 @@ export function MapView({
                 setPopup(cp)
               }}
             >
-              <Box
-                sx={{
+              <div
+                className="cursor-pointer rounded-full border-2 border-white transition-all duration-300 motion-reduce:transition-none"
+                style={{
                   width: reached ? 14 : 11,
                   height: reached ? 14 : 11,
-                  borderRadius: '50%',
-                  bgcolor: riskColors[cp.risk] ?? riskColors.unknown,
-                  border: '2px solid #fff',
-                  boxShadow: reached ? 2 : 0,
+                  backgroundColor: riskColors[cp.risk] ?? riskColors.unknown,
                   opacity: reached ? 1 : 0.55,
-                  cursor: 'pointer',
-                  transition: 'all 0.25s ease',
+                  boxShadow: reached ? '0 2px 6px rgba(0,0,0,0.2)' : undefined,
                 }}
               />
             </Marker>
@@ -395,63 +377,33 @@ export function MapView({
             anchor="top"
             maxWidth="280px"
           >
-            <Card variant="outlined" sx={{ border: 0, boxShadow: 'none' }}>
-              <CardContent sx={{ py: 1, '&:last-child': { pb: 1 } }}>
-                <Stack
-                  direction="row"
-                  sx={{ justifyContent: 'space-between', alignItems: 'center', mb: 0.5 }}
+            <div className="p-1 text-sm">
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <span className="font-bold">Checkpoint</span>
+                <span
+                  className="rounded-full px-2 py-0.5 text-xs font-medium capitalize text-white"
+                  style={{ backgroundColor: riskColors[popup.risk] ?? riskColors.unknown }}
                 >
-                  <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-                    Checkpoint
-                  </Typography>
-                  <Chip
-                    size="small"
-                    label={popup.risk}
-                    sx={{
-                      bgcolor: riskColors[popup.risk] ?? riskColors.unknown,
-                      color: '#fff',
-                      textTransform: 'capitalize',
-                    }}
-                  />
-                </Stack>
-                <Typography variant="caption" component="div" color="text.secondary">
-                  ETA {new Date(popup.eta).toLocaleString()}
-                </Typography>
-                <Typography variant="body2" sx={{ mt: 0.5 }}>
-                  Wind {popup.wind_mph?.toFixed(0) ?? '—'} mph
-                  {popup.wind_is_gust ? ' (gust)' : ''}
-                </Typography>
-                <Typography variant="body2">
-                  Rain {popup.rain_inhr?.toFixed(2) ?? '—'} in/hr · Snow{' '}
-                  {popup.snow_inhr?.toFixed(2) ?? '—'} in/hr
-                </Typography>
-              </CardContent>
-            </Card>
+                  {popup.risk}
+                </span>
+              </div>
+              <p className="text-xs text-neutral-600">
+                ETA {new Date(popup.eta).toLocaleString()}
+              </p>
+              <p className="mt-1">
+                Wind {popup.wind_mph?.toFixed(0) ?? '—'} mph
+                {popup.wind_is_gust ? ' (gust)' : ''}
+              </p>
+              <p>
+                Rain {popup.rain_inhr?.toFixed(2) ?? '—'} in/hr · Snow{' '}
+                {popup.snow_inhr?.toFixed(2) ?? '—'} in/hr
+              </p>
+            </div>
           </Popup>
         )}
       </Map>
 
       {showEmptyHint && <MapEmptyHint />}
-
-      {planning && (
-        <Box
-          sx={{
-            position: 'absolute',
-            left: 0,
-            right: 0,
-            top: 0,
-            p: 2,
-            bgcolor: 'rgba(13,27,42,0.75)',
-            color: '#fff',
-            zIndex: 3,
-          }}
-        >
-          <Typography variant="body2" sx={{ mb: 1 }}>
-            Fetching truck routes and sampling weather at checkpoints…
-          </Typography>
-          <LinearProgress color="secondary" />
-        </Box>
-      )}
 
       {heatmap && routes.length > 0 && heatSlice && (
         <>
@@ -468,6 +420,6 @@ export function MapView({
           />
         </>
       )}
-    </Box>
+    </div>
   )
 }

@@ -1,15 +1,7 @@
-import PauseIcon from '@mui/icons-material/Pause'
-import PlayArrowIcon from '@mui/icons-material/PlayArrow'
-import {
-  Box,
-  Chip,
-  IconButton,
-  Slider,
-  Stack,
-  ToggleButton,
-  ToggleButtonGroup,
-  Typography,
-} from '@mui/material'
+import { GlassTabs } from '@/components/liquid-glass'
+import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
+import { Switch } from '@/components/liquid-glass/controls/Switch'
+import { Pause, Play } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 
 export type HeatmapLayer = 'composite' | 'wind' | 'rain' | 'snow'
@@ -24,6 +16,13 @@ interface Props {
   onPlayingChange: (p: boolean) => void
   onLayerChange: (l: HeatmapLayer) => void
 }
+
+const layerOptions: { id: HeatmapLayer; label: string }[] = [
+  { id: 'composite', label: 'Hazard' },
+  { id: 'wind', label: 'Wind' },
+  { id: 'rain', label: 'Rain' },
+  { id: 'snow', label: 'Snow' },
+]
 
 export function HeatmapControls({
   hour,
@@ -53,58 +52,58 @@ export function HeatmapControls({
   }, [playing, maxHour])
 
   return (
-    <Box
-      sx={{
-        position: 'absolute',
-        left: 16,
-        right: 16,
-        bottom: 16,
-        bgcolor: 'rgba(255,255,255,0.96)',
-        borderRadius: 2,
-        p: 1.5,
-        boxShadow: '0 8px 28px rgba(15,23,42,0.12)',
-        zIndex: 2,
-      }}
-    >
-      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 0.5, flexWrap: 'wrap' }}>
-        <Typography variant="subtitle2" sx={{ fontWeight: 700 }}>
-          Timeline scrubber
-        </Typography>
-        <Chip size="small" color="primary" label={`+${hour}h from departure`} />
-        {validAtLabel && (
-          <Chip size="small" variant="outlined" label={validAtLabel} sx={{ maxWidth: '100%' }} />
-        )}
-        <Box sx={{ flex: 1, minWidth: 8 }} />
-        <IconButton size="small" onClick={() => onPlayingChange(!playing)} aria-label="Play forecast">
-          {playing ? <PauseIcon /> : <PlayArrowIcon />}
-        </IconButton>
-      </Stack>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1 }}>
-        Move the slider to fast-forward your trip and preview corridor weather. The truck marker shows
-        where you&apos;d be on the selected route; hazard clouds update for that forecast hour.
-      </Typography>
-      <Slider
-        value={hour}
-        min={0}
-        max={maxHour}
-        step={1}
-        valueLabelDisplay="auto"
-        valueLabelFormat={(v) => `+${v}h`}
-        onChange={(_, v) => onHourChange(v as number)}
-        aria-label="Forecast hours from departure"
-      />
-      <ToggleButtonGroup
-        size="small"
-        exclusive
-        value={layer}
-        onChange={(_, v) => v && onLayerChange(v)}
-        sx={{ mt: 0.5 }}
-      >
-        <ToggleButton value="composite">Hazard</ToggleButton>
-        <ToggleButton value="wind">Wind</ToggleButton>
-        <ToggleButton value="rain">Rain</ToggleButton>
-        <ToggleButton value="snow">Snow</ToggleButton>
-      </ToggleButtonGroup>
-    </Box>
+    <div className="pointer-events-auto absolute right-4 bottom-4 left-4 z-30 lg:right-[calc(360px+2rem)] lg:left-[calc(380px+2rem)]">
+      <div className="rounded-2xl bg-white/90 p-4 shadow-xl backdrop-blur-md">
+        <div className="mb-2 flex flex-wrap items-center gap-2">
+          <span className="text-sm font-bold text-neutral-900">Timeline scrubber</span>
+          <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-xs font-semibold text-white">
+            +{hour}h
+          </span>
+          {validAtLabel && (
+            <span className="text-xs text-neutral-600">{validAtLabel}</span>
+          )}
+          <div className="ml-auto flex items-center gap-2">
+            <Switch
+              label=""
+              checked={playing}
+              onChange={onPlayingChange}
+              size="sm"
+              aria-label={playing ? 'Pause timeline' : 'Play timeline'}
+            />
+            <button
+              type="button"
+              className="flex size-9 items-center justify-center rounded-full bg-neutral-900/5 text-neutral-800"
+              onClick={() => onPlayingChange(!playing)}
+              aria-label={playing ? 'Pause' : 'Play'}
+            >
+              {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
+            </button>
+          </div>
+        </div>
+        <p className="mb-2 text-xs text-neutral-600">
+          Fast-forward departure time — truck marker and hazard field update together.
+        </p>
+        <RangeSlider
+          label="Hours from departure"
+          value={hour}
+          onChange={onHourChange}
+          min={0}
+          max={maxHour}
+          step={1}
+          showValue
+          color="#0d47a1"
+          lensScale={0.7}
+        />
+        <GlassTabs
+          aria-label="Weather layer"
+          className="mt-3 w-full"
+          size="sm"
+          value={layer}
+          onValueChange={(v) => onLayerChange(v)}
+          highlightClassName="bg-[#0d47a1] text-white"
+          options={layerOptions.map((o) => ({ value: o.id, label: o.label }))}
+        />
+      </div>
+    </div>
   )
 }

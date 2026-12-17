@@ -1,35 +1,47 @@
-import { Alert, Paper, Snackbar } from '@mui/material'
-import { LocalizationProvider } from '@mui/x-date-pickers/LocalizationProvider'
-import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs'
+import { planTrip } from '@/api/client'
+import { AppShell, HudChip } from '@/components/AppShell'
+import { GlassCard, GlassStyles } from '@/components/liquid-glass'
+import {
+  GlassDialog,
+  GlassDialogContent,
+  GlassDialogDescription,
+  GlassDialogTitle,
+} from '@/components/liquid-glass/glass-dialog'
+import { GlassToaster, createToaster } from '@/components/liquid-glass/glass-toast'
+import { MapView } from '@/components/MapView'
+import { RouteCards } from '@/components/RouteCards'
+import { TripForm, type TripFormValues } from '@/components/TripForm'
+import type { PlanTripResponse } from '@/types'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
-import { planTrip } from './api/client'
-import { AppShell } from './components/AppShell'
-import { MapView } from './components/MapView'
-import { RouteCards } from './components/RouteCards'
-import { TripForm, type TripFormValues } from './components/TripForm'
-import type { PlanTripResponse } from './types'
 import './App.css'
+
+export const spotterToaster = createToaster()
 
 function App() {
   const [result, setResult] = useState<PlanTripResponse | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [error, setError] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
+  const [planSucceeded, setPlanSucceeded] = useState(false)
 
   const mutation = useMutation({
     mutationFn: planTrip,
     onSuccess: (data) => {
       setResult(data)
       setSelectedId(data.recommended_route_id)
-      setError(null)
+      setPlanSucceeded(true)
+      spotterToaster('Route planned', {
+        description: `Recommended: Route ${data.recommended_route_id}`,
+      })
     },
     onError: (err: unknown) => {
       const msg =
         err && typeof err === 'object' && 'response' in err
           ? String((err as { response?: { data?: { error?: string } } }).response?.data?.error)
           : 'Failed to plan trip'
-      setError(msg || 'Failed to plan trip')
+      spotterToaster('Planning failed', {
+        description: msg || 'Failed to plan trip',
+      })
     },
   })
 
@@ -44,7 +56,6 @@ function App() {
   }, [mutation.isPending])
 
   const handleSubmit = (values: TripFormValues) => {
-    setError(null)
     mutation.mutate({
       origin: { label: values.origin.label, lat: values.origin.lat, lng: values.origin.lng },
       destination: {
@@ -52,47 +63,74 @@ function App() {
         lat: values.destination.lat,
         lng: values.destination.lng,
       },
-      departure_at: values.departure.toISOString(),
+      departure_at: values.departureIso,
       load_weight_lb: values.loadWeightLb,
       checkpoint_interval_mi: values.intervalMi,
       include_heatmap: true,
     })
   }
 
+  const topSummary =
+    result && !mutation.isPending ? (
+      <>
+        <HudChip label={`${result.origin.label.split(',')[0]} → ${result.destination.label.split(',')[0]}`} />
+      </>
+    ) : null
+
+  const mobileMenu = (
+    <>
+      <GlassCard live tint={0.9} className="pointer-events-auto rounded-2xl p-4 shadow-lg">
+        <TripForm
+          loading={mutation.isPending}
+          onSubmit={handleSubmit}
+          submitError={null}
+          planSucceeded={planSucceeded}
+        />
+      </GlassCard>
+      {result && (
+        <GlassCard live tint={0.9} className="pointer-events-auto max-h-72 overflow-y-auto rounded-2xl p-4 shadow-lg">
+          <RouteCards
+            routes={result.routes}
+            selectedId={selectedId}
+            recommendedId={result.recommended_route_id}
+            reason={result.recommendation_reason}
+            onSelect={setSelectedId}
+          />
+        </GlassCard>
+      )}
+    </>
+  )
+
   return (
-    <LocalizationProvider dateAdapter={AdapterDayjs}>
+  <>
+      <GlassStyles />
+      <GlassToaster toaster={spotterToaster} title="Spotter" />
       {result?.mock && (
-        <Alert severity="info" sx={{ borderRadius: 0 }}>
+        <p className="absolute top-0 z-50 w-full bg-amber-100 px-4 py-1 text-center text-sm text-amber-900">
           Mock mode — set HERE_API_KEY on the backend for live routing.
-        </Alert>
+        </p>
       )}
       <AppShell
-        sidebar={
-          <>
-            <Paper sx={{ p: 2 }}>
-              <TripForm
-                loading={mutation.isPending}
-                onSubmit={handleSubmit}
-                submitError={error}
-              />
-              {mutation.isPending && (
-                <Alert severity="info" sx={{ mt: 2 }}>
-                  Planning… {elapsed}s (weather sampling can take up to a minute)
-                </Alert>
-              )}
-            </Paper>
-            {result && (
-              <Paper sx={{ p: 2, flex: 1 }}>
-                <RouteCards
-                  routes={result.routes}
-                  selectedId={selectedId}
-                  recommendedId={result.recommended_route_id}
-                  reason={result.recommendation_reason}
-                  onSelect={setSelectedId}
-                />
-              </Paper>
-            )}
-          </>
+        topSummary={topSummary}
+        mobileMenu={mobileMenu}
+        planPanel={
+          <TripForm
+            loading={mutation.isPending}
+            onSubmit={handleSubmit}
+            submitError={null}
+            planSucceeded={planSucceeded}
+          />
+        }
+        routesPanel={
+          result ? (
+            <RouteCards
+              routes={result.routes}
+              selectedId={selectedId}
+              recommendedId={result.recommended_route_id}
+              reason={result.recommendation_reason}
+              onSelect={setSelectedId}
+            />
+          ) : null
         }
         map={
           <MapView
@@ -112,13 +150,22 @@ function App() {
           />
         }
       />
-      <Snackbar
-        open={Boolean(error) && !mutation.isPending}
-        autoHideDuration={8000}
-        onClose={() => setError(null)}
-        message={error}
-      />
-    </LocalizationProvider>
+
+      <GlassDialog open={mutation.isPending} onOpenChange={() => {}} modal>
+        <GlassDialogContent dim={0.35} className="text-center">
+          <GlassDialogTitle>Planning your trip</GlassDialogTitle>
+          <GlassDialogDescription>
+            Fetching truck routes and sampling weather along the corridor… ({elapsed}s)
+          </GlassDialogDescription>
+          <div className="mx-auto mt-4 h-1.5 w-48 overflow-hidden rounded-full bg-neutral-200">
+            <div
+              className="h-full animate-pulse rounded-full bg-[#0d47a1] motion-reduce:animate-none"
+              style={{ width: `${Math.min(95, 20 + elapsed * 3)}%` }}
+            />
+          </div>
+        </GlassDialogContent>
+      </GlassDialog>
+    </>
   )
 }
 
