@@ -1,3 +1,5 @@
+import logging
+
 from django.conf import settings
 from rest_framework import status
 from rest_framework.response import Response
@@ -6,6 +8,8 @@ from rest_framework.views import APIView
 from trips.serializers import PlanTripSerializer
 from trips.services.here_client import HereClient, HereClientError
 from trips.services.trip_planner import TripPlanner
+
+logger = logging.getLogger(__name__)
 
 
 class HealthView(APIView):
@@ -88,6 +92,18 @@ class PlanTripView(APIView):
             return Response(result)
         except (HereClientError, ValueError) as exc:
             return Response({"error": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        except Exception as exc:
+            logger.exception("trip plan failed")
+            return Response(
+                {
+                    "error": (
+                        "Trip planning failed. If this persists, try again in a moment "
+                        "(weather provider may be temporarily unavailable)."
+                    ),
+                    "detail": str(exc),
+                },
+                status=status.HTTP_502_BAD_GATEWAY,
+            )
 
 
 def _mock_suggestions(q: str) -> list:

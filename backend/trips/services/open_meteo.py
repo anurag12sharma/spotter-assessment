@@ -10,8 +10,14 @@ from typing import Optional
 
 import requests
 from django.core.cache import cache
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 
 logger = logging.getLogger(__name__)
+
+
+class OpenMeteoClientError(Exception):
+    """Open-Meteo unavailable after retries."""
 
 FORECAST_HORIZON_HOURS = 48
 COORD_ROUND = 1  # 0.1° rounding = 1 decimal place conceptually via round(lat, 1)
@@ -42,12 +48,38 @@ def round_cell(lat: float, lng: float) -> tuple[float, float]:
     return round(lat, 1), round(lng, 1)
 
 
+def _empty_hourly_series() -> dict:
+    return {
+        "time": [],
+        "wind_speed_10m": [],
+        "wind_gusts_10m": [],
+        "rain": [],
+        "showers": [],
+        "snowfall": [],
+    }
+
+
 class OpenMeteoClient:
     BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
-    def __init__(self, timeout: int = 20, request_pause_s: float = 0.2):
+    def __init__(self, timeout: int = 30, request_pause_s: float = 0.25):
         self.timeout = timeout
         self.request_pause_s = request_pause_s
+        retry = Retry(
+            total=3,
+            connect=3,
+            read=3,
+            backoff_factor=0.6,
+            status_forcelist=(429, 500, 502, 503, 504),
+            allowed_methods=frozenset(["GET"]),
+            raise_on_status=False,
+        )
+        adapter = HTTPAdapter(max_retries=retry)
+        self._session = requests.Session()
+        self._session.mount("https://", adapter)
+        self._session.headers.setdefault(
+            "User-Agent", "spotter-weather-routing/1.0 (assessment)"
+        )
 
     def fetch_for_eta(self, lat: float, lng: float, eta: datetime) -> HourlyWeather:
         cell = round_cell(lat, lng)
@@ -149,23 +181,53 @@ class OpenMeteoClient:
         }
         payload = None
         last_resp = None
-        for attempt in range(5):
-            last_resp = requests.get(self.BASE_URL, params=params, timeout=self.timeout)
+        last_err: Exception | None = None
+        for attempt in range(6):
+            try:
+                last_resp = self._session.get(
+                    self.BASE_URL, params=params, timeout=self.timeout
+                )
+            except requests.RequestException as exc:
+                last_err = exc
+                wait = min(12.0, 0.5 * (2**attempt))
+                logger.warning(
+                    "Open-Meteo connection error (%s); retry in %.1fs",
+                    exc.__class__.__name__,
+                    wait,
+                )
+                time.sleep(wait)
+                continue
             if last_resp.status_code == 429:
-                wait = min(8.0, 0.75 * (2**attempt))
+                wait = min(12.0, 0.75 * (2**attempt))
                 logger.warning("Open-Meteo 429; retry in %.1fs", wait)
                 time.sleep(wait)
                 continue
-            last_resp.raise_for_status()
+            try:
+                last_resp.raise_for_status()
+            except requests.HTTPError as exc:
+                last_err = exc
+                wait = min(12.0, 0.5 * (2**attempt))
+                logger.warning(
+                    "Open-Meteo HTTP %s; retry in %.1fs",
+                    last_resp.status_code,
+                    wait,
+                )
+                time.sleep(wait)
+                continue
             payload = last_resp.json()
             if self.request_pause_s:
                 time.sleep(self.request_pause_s)
             break
         if payload is None:
-            raise requests.HTTPError(
-                "Open-Meteo rate limited (429) after retries",
-                response=last_resp,
+            logger.error(
+                "Open-Meteo failed for lat=%s lng=%s after retries: %s",
+                lat,
+                lng,
+                last_err or (last_resp.status_code if last_resp is not None else "unknown"),
             )
+            series = _empty_hourly_series()
+            cache.set(cache_key, series, timeout=180)
+            return series
         hourly = payload.get("hourly") or {}
         series = {
             "time": hourly.get("time") or [],
