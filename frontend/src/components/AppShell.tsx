@@ -39,6 +39,9 @@ export function AppShell({ sidebar, map }: Props) {
               borderRadius: 2,
               overflow: 'hidden',
               boxShadow: 3,
+              display: 'flex',
+              flexDirection: 'column',
+              height: { lg: 'calc(100vh - 96px)' },
               minHeight: { xs: 440, lg: 'calc(100vh - 96px)' },
             }}
           >

@@ -8,6 +8,12 @@ const rootDir = path.dirname(fileURLToPath(import.meta.url))
 export default defineConfig({
   envDir: path.resolve(rootDir, '..'),
   plugins: [react()],
+  optimizeDeps: {
+    include: ['maplibre-gl'],
+  },
+  worker: {
+    format: 'es',
+  },
   server: {
     port: 5173,
     proxy: {
