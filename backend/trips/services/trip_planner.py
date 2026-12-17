@@ -69,6 +69,7 @@ class TripPlanner:
                 all_points.append((cp.lat, cp.lng, cp.eta))
 
         weather_by_point = self.weather.fetch_bulk(all_points)
+        heatmap_cells = {round_cell(p[0], p[1]) for p in all_points}
 
         scored: list[RouteScore] = []
         route_payloads: list[dict] = []
@@ -168,13 +169,7 @@ class TripPlanner:
 
         heatmap = None
         if include_heatmap:
-            lat_min, lng_min, lat_max, lng_max = bbox[1], bbox[0], bbox[3], bbox[2]
-            step = 0.35
-            if (lat_max - lat_min) / step * (lng_max - lng_min) / step > 400:
-                step = 0.5
-            heatmap = self.weather.fetch_grid_hours(
-                lat_min, lat_max, lng_min, lng_max, step, departure_at
-            )
+            heatmap = self.weather.build_corridor_heatmap(heatmap_cells, departure_at)
 
         return {
             "origin": {"lat": o.lat, "lng": o.lng, "label": o.label},

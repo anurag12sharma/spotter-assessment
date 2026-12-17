@@ -7,7 +7,9 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-load_dotenv(Path(__file__).resolve().parent.parent.parent / ".env")
+_env_file = Path(__file__).resolve().parent.parent.parent / ".env"
+if _env_file.is_file():
+    load_dotenv(_env_file)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 

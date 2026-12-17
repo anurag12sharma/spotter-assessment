@@ -185,11 +185,11 @@ class HereClient:
             "transportMode": "truck",
             "origin": f"{origin.lat},{origin.lng}",
             "destination": f"{destination.lat},{destination.lng}",
-            "return": "polyline,summary,travelSummary",
-            "spans": "length,duration",
+            "return": "polyline,summary",
             "departureTime": dep_iso,
             "alternatives": alternatives,
-            f"vehicle[currentWeight]": round(total_kg, 1),
+            # HERE requires integer kg for vehicle weights (decimals return 400 E605001).
+            f"vehicle[currentWeight]": int(round(total_kg)),
             "apiKey": self.api_key,
         }
         if via:
@@ -238,7 +238,13 @@ class HereClient:
                 resp = requests.get(url, params=params, timeout=self.timeout)
             else:
                 resp = requests.get(url, timeout=self.timeout)
-            resp.raise_for_status()
+            if not resp.ok:
+                detail = resp.text[:500]
+                try:
+                    detail = resp.json().get("cause") or resp.json().get("title") or detail
+                except ValueError:
+                    pass
+                raise HereClientError(f"HERE HTTP {resp.status_code}: {detail}")
             return resp.json()
         except requests.RequestException as exc:
             logger.exception("HERE API error")

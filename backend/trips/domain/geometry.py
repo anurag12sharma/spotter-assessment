@@ -23,55 +23,11 @@ def haversine_mi(lat1: float, lng1: float, lat2: float, lng2: float) -> float:
 
 
 def decode_flexible_polyline(encoded: str) -> list[tuple[float, float]]:
-    """
-    Decode HERE flexible polyline to (lat, lng) pairs.
-    See https://github.com/heremaps/flexible-polyline
-    """
-    decoder = _FlexibleDecoder(encoded)
-    return decoder.decode()
+    """Decode HERE flexible polyline to (lat, lng) pairs."""
+    import flexpolyline
 
-
-class _FlexibleDecoder:
-    def __init__(self, encoded: str):
-        self.encoded = encoded
-        self.index = 0
-        self.lat = 0.0
-        self.lng = 0.0
-
-    def _decode_unsigned(self) -> int:
-        result = 0
-        shift = 0
-        while True:
-            if self.index >= len(self.encoded):
-                raise ValueError("polyline decode overflow")
-            b = ord(self.encoded[self.index]) - 63
-            self.index += 1
-            result |= (b & 0x1F) << shift
-            shift += 5
-            if b < 0x20:
-                break
-        return result
-
-    def _decode_signed(self) -> int:
-        u = self._decode_unsigned()
-        return ~(u >> 1) if (u & 1) else (u >> 1)
-
-    def decode(self) -> list[tuple[float, float]]:
-        header = self._decode_unsigned()
-        precision = header & 15
-        third_dim = (header >> 4) & 7
-        third_prec = (header >> 7) & 15
-        factor = 10**precision
-        third_factor = 10**third_prec
-
-        coords: list[tuple[float, float]] = []
-        while self.index < len(self.encoded):
-            self.lat += self._decode_signed() / factor
-            self.lng += self._decode_signed() / factor
-            if third_dim:
-                _ = self._decode_signed() / third_factor
-            coords.append((self.lat, self.lng))
-        return coords
+    decoded = flexpolyline.decode(encoded)
+    return [(float(lat), float(lng)) for lat, lng in decoded]
 
 
 def cumulative_distances_mi(coords: list[tuple[float, float]]) -> list[float]:

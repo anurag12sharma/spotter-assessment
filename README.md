@@ -6,9 +6,11 @@ React + Django application that compares up to **three HERE truck routes**, samp
 
 | Asset | URL |
 |-------|-----|
-| Hosted app | _Deploy with Firebase Hosting — see below_ |
-| API (Cloud Run) | _Your `*.run.app` URL_ |
+| GitHub | https://github.com/anurag12sharma/spotter-assessment |
+| Hosted app | _After GCP deploy — see [DEPLOY.md](DEPLOY.md)_ |
 | Loom walkthrough | _Add your recording link before submission_ |
+
+**Local E2E verified:** `POST /api/v1/trips/plan` returns routes, checkpoints, recommendation, and heatmap (~60s first run while Open-Meteo loads).
 
 ## Stack
 

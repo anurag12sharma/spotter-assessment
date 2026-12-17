@@ -60,6 +60,7 @@ export function TripForm({ loading, onSubmit }: Props) {
   )
 
   const search = async (q: string, which: 'origin' | 'dest') => {
+    if (q.trim().length < 2) return
     const items = await fetchAutosuggest(q)
     if (which === 'origin') setOriginOptions(items)
     else setDestOptions(items)

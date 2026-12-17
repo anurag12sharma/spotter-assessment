@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from concurrent.futures import ThreadPoolExecutor, as_completed
+import time
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -15,6 +15,18 @@ logger = logging.getLogger(__name__)
 
 FORECAST_HORIZON_HOURS = 48
 COORD_ROUND = 1  # 0.1° rounding = 1 decimal place conceptually via round(lat, 1)
+
+
+def _utc(dt: datetime) -> datetime:
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _parse_open_meteo_hour(t: str) -> datetime:
+    """Open-Meteo UTC hourly timestamps may omit the Z suffix."""
+    ts = datetime.fromisoformat(t.replace("Z", "+00:00"))
+    return _utc(ts)
 
 
 @dataclass
@@ -33,9 +45,9 @@ def round_cell(lat: float, lng: float) -> tuple[float, float]:
 class OpenMeteoClient:
     BASE_URL = "https://api.open-meteo.com/v1/forecast"
 
-    def __init__(self, max_workers: int = 8, timeout: int = 20):
-        self.max_workers = max_workers
+    def __init__(self, timeout: int = 20, request_pause_s: float = 0.2):
         self.timeout = timeout
+        self.request_pause_s = request_pause_s
 
     def fetch_for_eta(self, lat: float, lng: float, eta: datetime) -> HourlyWeather:
         cell = round_cell(lat, lng)
@@ -49,17 +61,10 @@ class OpenMeteoClient:
         """
         points: (lat, lng, eta). Returns keyed by (rounded_lat, rounded_lng, eta_iso_hour).
         """
-        unique_cells: set[tuple[float, float]] = {round_cell(p[0], p[1]) for p in points}
+        unique_cells = sorted({round_cell(p[0], p[1]) for p in points})
         series_cache: dict[tuple[float, float], dict] = {}
-
-        def load(cell: tuple[float, float]) -> tuple[tuple[float, float], dict]:
-            return cell, self._get_hourly_series(cell[0], cell[1])
-
-        with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
-            futures = [pool.submit(load, c) for c in unique_cells]
-            for fut in as_completed(futures):
-                cell, series = fut.result()
-                series_cache[cell] = series
+        for cell in unique_cells:
+            series_cache[cell] = self._get_hourly_series(cell[0], cell[1])
 
         results: dict[tuple[float, float, str], HourlyWeather] = {}
         for lat, lng, eta in points:
@@ -70,50 +75,48 @@ class OpenMeteoClient:
             results[(cell[0], cell[1], hour_key)] = weather
         return results
 
-    def fetch_grid_hours(
+    def build_corridor_heatmap(
         self,
-        lat_min: float,
-        lat_max: float,
-        lng_min: float,
-        lng_max: float,
-        step: float,
+        cells: set[tuple[float, float]],
         departure: datetime,
+        *,
+        hour_step: int = 1,
         hours: int = FORECAST_HORIZON_HOURS,
     ) -> dict:
-        """Grid of composite risk index per hour for heatmap."""
-        lats = _frange(lat_min, lat_max, step)
-        lngs = _frange(lng_min, lng_max, step)
-        cells = [(lat, lng) for lat in lats for lng in lngs]
-        series_map: dict[tuple[float, float], dict] = {}
+        """
+        Heatmap from checkpoint cells only — reuses cache from fetch_bulk (no extra burst).
+        """
+        if not cells:
+            return None
 
-        with ThreadPoolExecutor(max_workers=self.max_workers) as pool:
-            futures = {
-                pool.submit(self._get_hourly_series, lat, lng): (lat, lng) for lat, lng in cells
-            }
-            for fut in as_completed(futures):
-                lat, lng = futures[fut]
-                try:
-                    series_map[(lat, lng)] = fut.result()
-                except Exception:
-                    logger.exception("grid cell weather failed %s %s", lat, lng)
+        series_map: dict[tuple[float, float], dict] = {}
+        for lat, lng in sorted(cells):
+            series_map[(lat, lng)] = self._get_hourly_series(lat, lng)
+
+        lats = [c[0] for c in cells]
+        lngs = [c[1] for c in cells]
+        lat_min, lat_max = min(lats), max(lats)
+        lng_min, lng_max = min(lngs), max(lngs)
 
         time_slices = []
-        for h in range(0, min(hours, FORECAST_HORIZON_HOURS) + 1):
-            valid_at = departure + timedelta(hours=h)
+        for h in range(0, min(hours, FORECAST_HORIZON_HOURS) + 1, max(1, hour_step)):
+            valid_at = _utc(departure) + timedelta(hours=h)
             points = []
             for (lat, lng), series in series_map.items():
                 w = self._sample_at_eta(series, valid_at)
                 gust = w.wind_gust_mph if w.wind_gust_mph is not None else w.wind_mph
                 score = _rough_hazard_score(gust, w.rain_inhr, w.snow_inhr, w.status)
                 points.append({"lat": lat, "lng": lng, "weight": score})
-            time_slices.append({"hour_offset": h, "valid_at": valid_at.isoformat(), "points": points})
+            time_slices.append(
+                {"hour_offset": h, "valid_at": valid_at.isoformat(), "points": points}
+            )
 
         return {
             "lat_min": lat_min,
             "lat_max": lat_max,
             "lng_min": lng_min,
             "lng_max": lng_max,
-            "step": step,
+            "step": 0.1,
             "time_slices": time_slices,
         }
 
@@ -132,9 +135,25 @@ class OpenMeteoClient:
             "forecast_hours": FORECAST_HORIZON_HOURS + 1,
             "timezone": "UTC",
         }
-        resp = requests.get(self.BASE_URL, params=params, timeout=self.timeout)
-        resp.raise_for_status()
-        payload = resp.json()
+        payload = None
+        last_resp = None
+        for attempt in range(5):
+            last_resp = requests.get(self.BASE_URL, params=params, timeout=self.timeout)
+            if last_resp.status_code == 429:
+                wait = min(8.0, 0.75 * (2**attempt))
+                logger.warning("Open-Meteo 429; retry in %.1fs", wait)
+                time.sleep(wait)
+                continue
+            last_resp.raise_for_status()
+            payload = last_resp.json()
+            if self.request_pause_s:
+                time.sleep(self.request_pause_s)
+            break
+        if payload is None:
+            raise requests.HTTPError(
+                "Open-Meteo rate limited (429) after retries",
+                response=last_resp,
+            )
         hourly = payload.get("hourly") or {}
         series = {
             "time": hourly.get("time") or [],
@@ -148,8 +167,7 @@ class OpenMeteoClient:
         return series
 
     def _sample_at_eta(self, series: dict, eta: datetime) -> HourlyWeather:
-        if eta.tzinfo is None:
-            eta = eta.replace(tzinfo=timezone.utc)
+        eta = _utc(eta)
         now = datetime.now(timezone.utc)
         if eta > now + timedelta(hours=FORECAST_HORIZON_HOURS):
             return HourlyWeather(None, None, 0.0, 0.0, "beyond_horizon")
@@ -158,10 +176,10 @@ class OpenMeteoClient:
         if not times:
             return HourlyWeather(None, None, 0.0, 0.0, "missing_data")
 
-        target = eta.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+        target = eta.replace(minute=0, second=0, microsecond=0)
         idx = None
         for i, t in enumerate(times):
-            ts = datetime.fromisoformat(t.replace("Z", "+00:00"))
+            ts = _parse_open_meteo_hour(t)
             if ts >= target:
                 idx = i
                 break
@@ -186,9 +204,7 @@ class OpenMeteoClient:
 
 
 def _eta_hour_bucket(eta: datetime) -> datetime:
-    if eta.tzinfo is None:
-        eta = eta.replace(tzinfo=timezone.utc)
-    return eta.astimezone(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    return _utc(eta).replace(minute=0, second=0, microsecond=0)
 
 
 def _frange(start: float, stop: float, step: float) -> list[float]:
