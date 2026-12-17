@@ -1,0 +1,245 @@
+"""HERE Geocoding and Truck Routing API client."""
+
+from __future__ import annotations
+
+import logging
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any
+from urllib.parse import urlencode
+
+import requests
+from django.conf import settings
+
+from trips.domain.geometry import decode_flexible_polyline
+
+logger = logging.getLogger(__name__)
+
+EMPTY_TRACTOR_TRAILER_LB = 35_000
+LB_TO_KG = 0.45359237
+
+
+@dataclass
+class LatLng:
+    lat: float
+    lng: float
+    label: str = ""
+
+
+@dataclass
+class RouteGeometry:
+    route_id: str
+    coords: list[tuple[float, float]]
+    distance_mi: float
+    duration_seconds: int
+    polyline: str
+
+
+class HereClientError(Exception):
+    pass
+
+
+class HereClient:
+    def __init__(self, api_key: str | None = None, timeout: int = 30):
+        self.api_key = api_key or settings.HERE_API_KEY
+        if not self.api_key:
+            raise HereClientError("HERE_API_KEY is not configured")
+        self.timeout = timeout
+
+    def geocode(self, query: str) -> LatLng:
+        url = "https://geocode.search.hereapi.com/v1/geocode"
+        params = {"q": query, "apiKey": self.api_key, "limit": 1}
+        data = self._get(url, params)
+        items = data.get("items") or []
+        if not items:
+            raise HereClientError(f"Could not geocode: {query}")
+        pos = items[0]["position"]
+        return LatLng(
+            lat=pos["lat"],
+            lng=pos["lng"],
+            label=items[0].get("title") or query,
+        )
+
+    def autosuggest(self, query: str, limit: int = 6) -> list[dict]:
+        if len(query.strip()) < 2:
+            return []
+        url = "https://autosuggest.search.hereapi.com/v1/autosuggest"
+        params = {
+            "q": query,
+            "apiKey": self.api_key,
+            "limit": limit,
+            "in": "countryCode:USA,CAN",
+        }
+        data = self._get(url, params)
+        results = []
+        for item in data.get("items") or []:
+            if item.get("resultType") != "place":
+                continue
+            pos = (item.get("position") or {}) if isinstance(item.get("position"), dict) else {}
+            if "lat" not in pos:
+                continue
+            results.append(
+                {
+                    "id": item.get("id") or item.get("title"),
+                    "label": item.get("title") or query,
+                    "lat": pos["lat"],
+                    "lng": pos["lng"],
+                }
+            )
+        return results
+
+    def resolve_place(self, place: dict) -> LatLng:
+        if "lat" in place and "lng" in place:
+            return LatLng(
+                lat=float(place["lat"]),
+                lng=float(place["lng"]),
+                label=place.get("label") or "",
+            )
+        label = place.get("label") or place.get("query") or ""
+        if not label:
+            raise HereClientError("origin/destination must include coordinates or label")
+        return self.geocode(label)
+
+    def truck_routes(
+        self,
+        origin: LatLng,
+        destination: LatLng,
+        departure: datetime,
+        load_weight_lb: float,
+        *,
+        via: LatLng | None = None,
+        alternatives: int = 2,
+    ) -> list[RouteGeometry]:
+        routes = self._fetch_routes(
+            origin, destination, departure, load_weight_lb, via=via, alternatives=alternatives
+        )
+        return routes
+
+    def fetch_three_distinct_routes(
+        self,
+        origin: LatLng,
+        destination: LatLng,
+        departure: datetime,
+        load_weight_lb: float,
+    ) -> list[RouteGeometry]:
+        collected: list[RouteGeometry] = []
+        seen_polylines: set[str] = set()
+
+        primary = self._fetch_routes(
+            origin, destination, departure, load_weight_lb, alternatives=2
+        )
+        for r in primary:
+            key = r.polyline[:80]
+            if key not in seen_polylines:
+                seen_polylines.add(key)
+                collected.append(r)
+
+        mid_lat = (origin.lat + destination.lat) / 2
+        mid_lng = (origin.lng + destination.lng) / 2
+        dlat = destination.lat - origin.lat
+        dlng = destination.lng - origin.lng
+        norm = (dlat**2 + dlng**2) ** 0.5 or 1.0
+        offsets = [0.35, -0.35, 0.7, -0.7]
+        attempt = 0
+        while len(collected) < 3 and attempt < len(offsets):
+            off = offsets[attempt]
+            attempt += 1
+            via = LatLng(
+                lat=mid_lat + (-dlng / norm) * off,
+                lng=mid_lng + (dlat / norm) * off,
+                label="via",
+            )
+            extra = self._fetch_routes(
+                origin,
+                destination,
+                departure,
+                load_weight_lb,
+                via=via,
+                alternatives=0,
+            )
+            for r in extra:
+                key = r.polyline[:80]
+                if key not in seen_polylines:
+                    seen_polylines.add(key)
+                    collected.append(r)
+                if len(collected) >= 3:
+                    break
+
+        for i, route in enumerate(collected[:3]):
+            route.route_id = chr(ord("A") + i)
+        return collected[:3]
+
+    def _fetch_routes(
+        self,
+        origin: LatLng,
+        destination: LatLng,
+        departure: datetime,
+        load_weight_lb: float,
+        *,
+        via: LatLng | None = None,
+        alternatives: int = 2,
+    ) -> list[RouteGeometry]:
+        total_kg = (load_weight_lb + EMPTY_TRACTOR_TRAILER_LB) * LB_TO_KG
+        dep_iso = departure.strftime("%Y-%m-%dT%H:%M:%SZ")
+        params: dict[str, Any] = {
+            "transportMode": "truck",
+            "origin": f"{origin.lat},{origin.lng}",
+            "destination": f"{destination.lat},{destination.lng}",
+            "return": "polyline,summary,travelSummary",
+            "spans": "length,duration",
+            "departureTime": dep_iso,
+            "alternatives": alternatives,
+            f"vehicle[currentWeight]": round(total_kg, 1),
+            "apiKey": self.api_key,
+        }
+        if via:
+            params["via"] = f"{via.lat},{via.lng}"
+
+        url = "https://router.hereapi.com/v8/routes?" + urlencode(params, doseq=True)
+        data = self._get(url, params=None)
+        routes_out: list[RouteGeometry] = []
+        for idx, route in enumerate(data.get("routes") or []):
+            sections = route.get("sections") or []
+            all_coords: list[tuple[float, float]] = []
+            polyline_parts: list[str] = []
+            total_length_m = 0
+            total_duration_s = 0
+            for section in sections:
+                summary = section.get("summary") or {}
+                total_length_m += summary.get("length") or 0
+                total_duration_s += summary.get("duration") or 0
+                poly = section.get("polyline")
+                if poly:
+                    polyline_parts.append(poly)
+                    decoded = decode_flexible_polyline(poly)
+                    if all_coords and decoded:
+                        if all_coords[-1] == decoded[0]:
+                            decoded = decoded[1:]
+                    all_coords.extend(decoded)
+
+            if not all_coords:
+                continue
+            distance_mi = total_length_m / 1609.34
+            merged_poly = polyline_parts[0] if polyline_parts else ""
+            routes_out.append(
+                RouteGeometry(
+                    route_id=chr(ord("A") + idx),
+                    coords=all_coords,
+                    distance_mi=distance_mi,
+                    duration_seconds=int(total_duration_s),
+                    polyline=merged_poly,
+                )
+            )
+        return routes_out
+
+    def _get(self, url: str, params: dict | None) -> dict:
+        try:
+            if params:
+                resp = requests.get(url, params=params, timeout=self.timeout)
+            else:
+                resp = requests.get(url, timeout=self.timeout)
+            resp.raise_for_status()
+            return resp.json()
+        except requests.RequestException as exc:
+            logger.exception("HERE API error")
+            raise HereClientError(str(exc)) from exc

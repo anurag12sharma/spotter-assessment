@@ -1,0 +1,21 @@
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args: ['build', '-t', 'gcr.io/$PROJECT_ID/spotter-weather-api:$SHORT_SHA', './backend']
+  - name: gcr.io/cloud-builders/docker
+    args: ['push', 'gcr.io/$PROJECT_ID/spotter-weather-api:$SHORT_SHA']
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - spotter-weather-api
+      - --image=gcr.io/$PROJECT_ID/spotter-weather-api:$SHORT_SHA
+      - --region=us-central1
+      - --platform=managed
+      - --allow-unauthenticated
+      - --set-secrets=HERE_API_KEY=HERE_API_KEY:latest,DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest
+      - --set-env-vars=DJANGO_DEBUG=false,CORS_ALLOWED_ORIGINS=$_CORS_ORIGINS
+images:
+  - gcr.io/$PROJECT_ID/spotter-weather-api:$SHORT_SHA
+substitutions:
+  _CORS_ORIGINS: 'https://your-firebase-app.web.app'
