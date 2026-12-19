@@ -119,11 +119,12 @@ export function DemoTour({ open, onDismiss }: Props) {
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className="tour-card relative z-10 w-full max-w-xl outline-none"
+        className="tour-card relative z-10 w-full max-w-xl rounded-3xl bg-[#0a1628] outline-none"
       >
         <GlassCard
           live
-          tint={0.9}
+          tint={0.82}
+          blur={4}
           className="flex max-h-[min(680px,calc(100dvh-1.5rem))] flex-col rounded-3xl p-4 shadow-2xl sm:p-5"
         >
           <div className="relative z-10 flex items-center justify-between gap-3">
@@ -133,7 +134,7 @@ export function DemoTour({ open, onDismiss }: Props) {
             <button
               type="button"
               onClick={onDismiss}
-              className="rounded-full px-2.5 py-1 text-xs font-semibold opacity-70 transition-opacity hover:bg-black/5 hover:opacity-100"
+              className="rounded-full px-2.5 py-1 text-xs font-semibold opacity-70 transition-opacity hover:bg-white/10 hover:opacity-100"
             >
               Skip
             </button>
@@ -154,7 +155,7 @@ export function DemoTour({ open, onDismiss }: Props) {
               <button
                 type="button"
                 onClick={() => setStep((value) => value - 1)}
-                className="rounded-full px-3 py-1.5 text-sm font-semibold opacity-70 hover:bg-black/5 hover:opacity-100"
+                className="rounded-full px-3 py-1.5 text-sm font-semibold opacity-70 hover:bg-white/10 hover:opacity-100"
               >
                 Back
               </button>
@@ -202,7 +203,7 @@ function WelcomeScene() {
       {stages.map(([title, detail], index) => (
         <li
           key={title}
-          className={`tour-rise tour-d${index + 2} rounded-xl border border-current/10 bg-black/5 px-2.5 py-2.5`}
+          className={`tour-rise tour-d${index + 2} rounded-xl border border-current/10 bg-white/10 px-2.5 py-2.5`}
         >
           <span className="text-[10px] font-bold tracking-wide text-[#0d47a1]">0{index + 1}</span>
           <p className="mt-0.5 text-sm font-semibold">{title}</p>
@@ -227,7 +228,7 @@ function TripScene() {
         {fields.map(([label, value], index) => (
           <li
             key={label}
-            className={`tour-rise tour-d${index + 2} flex items-center justify-between gap-3 rounded-xl border border-current/10 bg-black/5 px-3 py-2`}
+            className={`tour-rise tour-d${index + 2} flex items-center justify-between gap-3 rounded-xl border border-current/10 bg-white/10 px-3 py-2`}
           >
             <span className="text-xs font-semibold tracking-wide uppercase opacity-60">{label}</span>
             <span className="text-sm font-semibold">{value}</span>
@@ -280,7 +281,7 @@ function RoutesScene() {
       </div>
       <ul className="mt-2 grid list-none grid-cols-3 gap-2 p-0">
         {routes.map(([id, color, label], index) => (
-          <li key={id} className={`tour-rise tour-d${index + 5} rounded-lg bg-black/5 px-2 py-1.5 text-center`}>
+          <li key={id} className={`tour-rise tour-d${index + 5} rounded-lg bg-white/10 px-2 py-1.5 text-center`}>
             <span className="mx-auto mb-1 block h-1 w-8 rounded-full" style={{ backgroundColor: color }} />
             <p className="text-xs font-semibold">Route {id}</p>
             <p className="text-[10px] opacity-60">{label}</p>
@@ -379,13 +380,13 @@ function RankScene() {
                 {tier}
               </span>
             </div>
-            <div className="h-1.5 overflow-hidden rounded-full bg-black/10">
+            <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
               <div className={`tour-bar tour-d${index + 3} h-full rounded-full`} style={{ width, backgroundColor: color }} />
             </div>
           </li>
         ))}
       </ul>
-      <p className="tour-rise tour-d5 rounded-xl border border-current/10 bg-black/5 px-3 py-2 text-xs leading-relaxed">
+      <p className="tour-rise tour-d5 rounded-xl border border-current/10 bg-white/10 px-3 py-2 text-xs leading-relaxed">
         Worst of the three is <span className="font-semibold" style={{ color: riskColors.high }}>High</span>. Gusts of
         55 mph or more are No Travel on their own. A load can raise wind further: 45–54 mph above 30,000 lb is No
         Travel, and 35–44 mph above 40,000 lb is at least Severe. At 32,000 lb this 38 mph gust stays High.
@@ -415,7 +416,7 @@ function LayoutScene() {
         <span className="rounded-full bg-white/15 px-1.5 py-0.5">Chicago → Indianapolis</span>
       </div>
       <div className="grid grid-cols-[5.5rem_1fr_5.5rem] gap-1.5">
-        <div className="tour-rise tour-d3 rounded-lg bg-white px-1.5 py-1.5 text-[9px] leading-tight text-neutral-900">
+        <div className="tour-rise tour-d3 rounded-lg bg-white/10 px-1.5 py-1.5 text-[9px] leading-tight text-white">
           <p className="font-bold">Plan</p>
           <p className="mt-1 opacity-70">Chicago</p>
           <p className="opacity-70">Indianapolis</p>
@@ -426,13 +427,13 @@ function LayoutScene() {
             <path d="M24 96 C 110 96, 190 70, 296 78" fill="none" stroke="#66bb6a" strokeWidth={5} strokeLinecap="round" />
             <path d="M24 96 C 90 96, 150 28, 296 24" fill="none" stroke="#90caf9" strokeWidth={2} strokeLinecap="round" opacity={0.7} />
           </svg>
-          <div className="absolute inset-x-1 bottom-1 rounded-md bg-white px-1.5 py-1 text-[8px] text-neutral-900">
+          <div className="absolute inset-x-1 bottom-1 rounded-md bg-white/15 px-1.5 py-1 text-[8px] text-white">
             <span className="font-bold">+0–48h</span>
             <span className="ml-1 rounded-full bg-[#0d47a1] px-1 py-0.5 font-semibold text-white">Hazard</span>
             <span className="ml-1 opacity-60">Wind · Rain · Snow</span>
           </div>
         </div>
-        <div className="tour-rise tour-d5 rounded-lg bg-white px-1.5 py-1.5 text-[9px] leading-tight text-neutral-900">
+        <div className="tour-rise tour-d5 rounded-lg bg-white/10 px-1.5 py-1.5 text-[9px] leading-tight text-white">
           <p className="font-bold">Route A</p>
           <p className="mt-1 opacity-70">Best balance of time and weather</p>
         </div>
