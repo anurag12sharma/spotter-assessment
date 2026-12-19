@@ -249,127 +249,17 @@ body {
   }
 }
 
-/* CSS 3D semi — used in the header and as the map marker */
-.truck-3d {
-  --truck-scale: 1;
-  width: calc(44px * var(--truck-scale));
-  height: calc(44px * var(--truck-scale));
-  perspective: 240px;
+/* Truck icon. Same mark in the header, on the map, and in the tour timeline. */
+.truck-marker {
+  display: block;
+  overflow: visible;
   pointer-events: none;
+  transform-origin: center;
+  filter: drop-shadow(0 1px 1.5px rgba(0, 0, 0, 0.4));
 }
 
-.truck-3d__scene {
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transform: rotateX(58deg) rotateZ(calc(var(--heading, 0deg) + 90deg));
-}
-
-.truck-3d__body {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transform: translateZ(0);
-}
-
-.truck-3d__trailer,
-.truck-3d__cab,
-.truck-3d__hood {
-  position: absolute;
-  transform-style: preserve-3d;
-}
-
-.truck-3d__face {
-  position: absolute;
-  backface-visibility: hidden;
-}
-
-.truck-3d__trailer {
-  left: 18%;
-  top: 28%;
-  width: 58%;
-  height: 44%;
-}
-
-.truck-3d__cab {
-  left: 4%;
-  top: 30%;
-  width: 22%;
-  height: 40%;
-}
-
-.truck-3d__hood {
-  left: 0%;
-  top: 36%;
-  width: 10%;
-  height: 28%;
-}
-
-.truck-3d__trailer .truck-3d__face--top {
-  inset: 0;
-  background: linear-gradient(135deg, #1e88e5 0%, #0d47a1 70%);
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
-}
-
-.truck-3d__trailer .truck-3d__face--side {
-  top: 0;
-  left: 100%;
-  width: 10px;
-  height: 100%;
-  background: #0a2d5c;
-  transform-origin: left center;
-  transform: rotateY(90deg);
-}
-
-.truck-3d__trailer .truck-3d__face--front {
-  left: 0;
-  top: 100%;
-  width: 100%;
-  height: 10px;
-  background: #1565c0;
-  transform-origin: top center;
-  transform: rotateX(-90deg);
-}
-
-.truck-3d__cab .truck-3d__face--top {
-  inset: 0;
-  background: linear-gradient(135deg, #42a5f5, #1565c0);
-  box-shadow: inset 0 -6px 0 #90caf9;
-}
-
-.truck-3d__cab .truck-3d__face--side {
-  top: 0;
-  left: 100%;
-  width: 12px;
-  height: 100%;
-  background: #0d47a1;
-  transform-origin: left center;
-  transform: rotateY(90deg);
-}
-
-.truck-3d__hood .truck-3d__face--top {
-  inset: 0;
-  background: #ef6c00;
-  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
-}
-
-.truck-3d__wheel {
-  position: absolute;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #111;
-  box-shadow: inset 0 0 0 1.5px #9e9e9e;
-  transform: translateZ(2px);
-}
-
-.truck-3d--playing .truck-3d__scene {
-  filter: drop-shadow(0 0 6px rgba(13, 71, 161, 0.55));
-}
-
-.truck-3d--sm {
-  --truck-scale: 0.82;
+.truck-marker--playing {
+  filter: drop-shadow(0 0 5px rgba(66, 165, 245, 0.95)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
 }
 
 /* First-run demo. Delays stagger a step's pieces; reduced motion shows the finished frame. */

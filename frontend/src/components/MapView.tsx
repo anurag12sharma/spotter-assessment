@@ -361,7 +361,7 @@ export function MapView({
 
         {truckPos && selected && (
           <Marker longitude={truckPos.lng} latitude={truckPos.lat} anchor="center">
-            <TruckMarker heading={truckPos.heading} playing={playing} />
+            <TruckMarker heading={truckPos.heading} playing={playing} color="#0d47a1" />
           </Marker>
         )}
 

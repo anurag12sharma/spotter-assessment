@@ -1,4 +1,5 @@
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
+import { TruckGlyph } from '@/components/TruckMarker'
 import { riskColors } from '@/theme'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
@@ -325,10 +326,13 @@ function EtaScene() {
               style={{ animationDelay: stop.delay }}
             />
           ))}
-          <circle className="tour-drive" r="7" fill="#0d47a1" stroke="#fff" strokeWidth="2">
-            <animateMotion dur="6.4s" repeatCount="indefinite" path={road} calcMode="linear" />
-          </circle>
-          <circle className="tour-truck-still" cx="166" cy="82" r="7" fill="#0d47a1" stroke="#fff" strokeWidth="2" />
+          <g className="tour-drive">
+            <animateMotion dur="6.4s" repeatCount="indefinite" path={road} rotate="auto" calcMode="linear" />
+            <TruckGlyph size={20} />
+          </g>
+          <g className="tour-truck-still" transform="translate(152.5 84) rotate(-7)">
+            <TruckGlyph size={20} />
+          </g>
         </svg>
       </div>
       <ul className="m-0 list-none space-y-1 p-0">
