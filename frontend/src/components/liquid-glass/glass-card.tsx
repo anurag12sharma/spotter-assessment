@@ -106,7 +106,7 @@ export function GlassCard({ children, material = 'clear', tint, blur = BLUR, liv
     [optics, tint],
   )
   return (
-    <div data-glass-host="" className={`${corners} ${fallback[material]} ${className}`} style={{ ...look, ...style }} {...rest}>
+    <div data-glass-host="" className={`${corners} ${fallback[material]} overflow-hidden ${className}`} style={{ ...look, ...style }} {...rest}>
       {/* The glass layer must be the host's first child. */}
       <GlassLayer material={material} tint={tint ?? TINT} blur={blur} live={live} swell={false} optics={glass} />
       {/* The drop shadow, under the glass: an outer box-shadow never paints inside its own box. */}

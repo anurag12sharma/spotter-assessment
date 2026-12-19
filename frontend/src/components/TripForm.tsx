@@ -55,13 +55,13 @@ function SuggestList({
 }) {
   if (!items.length) return null
   return (
-    <GlassCard live tint={0.82} className="absolute top-full right-0 left-0 z-50 mt-1 max-h-40 overflow-y-auto rounded-xl p-1 shadow-lg">
-      <ul className="m-0 list-none p-0">
+    <GlassCard live tint={0.82} className="absolute top-full right-0 left-0 z-50 mt-1 max-h-40 rounded-xl p-1 shadow-lg">
+      <ul className="relative z-10 m-0 max-h-[9.5rem] list-none overflow-x-hidden overflow-y-auto overscroll-contain p-0">
         {items.map((item) => (
           <li key={item.id}>
             <button
               type="button"
-              className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-black/5"
+              className="w-full rounded-lg px-3 py-1.5 text-left text-sm hover:bg-black/5"
               onClick={() => onPick(item)}
             >
               {item.label}
@@ -272,19 +272,21 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
         />
       </Field>
 
-      <RangeSlider
-        label="Load (lb)"
-        value={loadWeightLb}
-        onChange={setLoadWeightLb}
-        min={0}
-        max={80000}
-        step={500}
-        showValue
-        editableValue
-        size="sm"
-        color="#0d47a1"
-        lensScale={0.65}
-      />
+      <div className="spotter-load-slider">
+        <RangeSlider
+          label="Load (lb)"
+          value={loadWeightLb}
+          onChange={setLoadWeightLb}
+          min={0}
+          max={80000}
+          step={500}
+          showValue
+          editableValue
+          size="sm"
+          color="#0d47a1"
+          lensScale={0.65}
+        />
+      </div>
 
       <GlassSelect
         label="Weather checks"
@@ -298,15 +300,17 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
         ]}
       />
 
-      <GlassButton
-        type="submit"
-        material="tinted"
-        size="md"
-        className="w-full bg-[#0d47a1] text-white"
-        disabled={loading}
-      >
-        {loading ? 'Planning…' : planSucceeded ? 'Re-plan' : 'Plan safest route'}
-      </GlassButton>
+      <div className="spotter-form-submit">
+        <GlassButton
+          type="submit"
+          material="tinted"
+          size="md"
+          className="w-full bg-[#0d47a1] text-white"
+          disabled={loading}
+        >
+          {loading ? 'Planning…' : planSucceeded ? 'Re-plan' : 'Plan safest route'}
+        </GlassButton>
+      </div>
     </form>
   )
 }

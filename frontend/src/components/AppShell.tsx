@@ -44,9 +44,11 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
           live
           tint={0.82}
           blur={4}
-          className="pointer-events-auto w-[min(320px,calc(50vw-1.5rem))] max-h-[min(78vh,calc(100vh-6rem))] overflow-y-auto rounded-2xl p-3 shadow-xl"
+          className="pointer-events-auto w-[min(320px,calc(50vw-1.5rem))] rounded-2xl p-3 shadow-xl"
         >
-          {planPanel}
+          <div className="relative z-10 max-h-[min(78vh,calc(100vh-6rem))] overflow-x-hidden overflow-y-auto overscroll-contain px-0.5">
+            {planPanel}
+          </div>
         </GlassCard>
       </div>
 
@@ -56,9 +58,11 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
             live
             tint={0.82}
             blur={4}
-            className="pointer-events-auto w-[min(320px,calc(50vw-1.5rem))] max-h-[min(78vh,calc(100vh-6rem))] overflow-y-auto rounded-2xl p-3 shadow-xl"
+            className="pointer-events-auto w-[min(320px,calc(50vw-1.5rem))] rounded-2xl p-3 shadow-xl"
           >
-            {routesPanel}
+            <div className="relative z-10 max-h-[min(78vh,calc(100vh-6rem))] overflow-x-hidden overflow-y-auto overscroll-contain">
+              {routesPanel}
+            </div>
           </GlassCard>
         </div>
       )}

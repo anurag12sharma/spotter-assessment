@@ -220,6 +220,17 @@ body {
   gap: 0.55rem;
 }
 
+/* Lens canvas extends below the track; clip without affecting glass buttons. */
+.spotter-load-slider {
+  overflow: hidden;
+}
+
+/* Side inset for hover swell; clip lens canvas that sits below the track on the host. */
+.spotter-form-submit {
+  padding: 0.25rem 0.5rem 0.3rem;
+  overflow: hidden;
+}
+
 @keyframes checkpoint-soft-pulse {
   0%,
   100% {
@@ -329,6 +340,20 @@ body {
   animation: tour-card-in 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
+@keyframes plan-live-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(147, 197, 253, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 7px rgba(147, 197, 253, 0);
+  }
+}
+
+.plan-live {
+  animation: plan-live-pulse 1.6s ease-out infinite;
+}
+
 .tour-rise {
   animation: tour-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
@@ -374,7 +399,8 @@ body {
   .tour-draw,
   .tour-bar,
   .tour-stop,
-  .tour-clock {
+  .tour-clock,
+  .plan-live {
     animation: none !important;
   }
 
