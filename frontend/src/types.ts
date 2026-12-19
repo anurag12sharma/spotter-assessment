@@ -75,6 +75,65 @@ export interface HeatmapData {
   time_slices: HeatmapSlice[]
 }
 
+export interface RankingCriterion {
+  key: string
+  label: string
+  description: string
+  unit: string
+}
+
+export interface RouteRankingRow {
+  route_id: string
+  rank: number
+  distance_mi: number | null
+  duration_label?: string
+  checkpoint_count: number
+  no_travel_mi: number
+  severe_mi: number
+  high_mi: number
+  moderate_mi?: number
+  low_mi?: number
+  unknown_mi?: number
+  average_risk: number | null
+  average_risk_label?: string
+  travel_time_seconds: number
+}
+
+export interface DecisiveFactor {
+  criterion_key: string
+  criterion_label: string
+  winner_route_id: string
+  runner_up_route_id: string
+  winner_value: number
+  runner_up_value: number
+  summary: string
+}
+
+export interface RecommendationExplanation {
+  winner_route_id: string
+  runner_up_route_id: string | null
+  decisive_factor: DecisiveFactor | null
+  route_ranking: RouteRankingRow[]
+  ranking_criteria: RankingCriterion[]
+  thresholds: {
+    wind_mph: Record<string, number>
+    rain_inhr: Record<string, number>
+    snow_inhr: Record<string, number>
+    load_rules: string[]
+    composite: string
+  }
+  calculations: { id: string; title: string; detail: string }[]
+  inputs: {
+    load_weight_lb: number
+    empty_truck_lb: number
+    gross_vehicle_weight_lb: number
+    here_vehicle_weight_kg: number
+    checkpoint_interval_mi: number
+    routing_source: string
+    weather_source: string
+  }
+}
+
 export interface PlanTripResponse {
   origin: Place
   destination: Place
@@ -84,6 +143,7 @@ export interface PlanTripResponse {
   routes: RouteOption[]
   recommended_route_id: string
   recommendation_reason: string
+  recommendation_explanation?: RecommendationExplanation
   corridor_bbox: [number, number, number, number]
   heatmap: HeatmapData | null
   mock?: boolean

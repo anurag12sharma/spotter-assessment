@@ -92,6 +92,7 @@ function App() {
       {result && (
         <GlassCard live tint={0.82} className="pointer-events-auto max-h-72 overflow-y-auto rounded-2xl p-3 shadow-lg">
           <RouteCards
+            plan={result}
             routes={result.routes}
             selectedId={selectedId}
             recommendedId={result.recommended_route_id}
@@ -127,6 +128,7 @@ function App() {
         routesPanel={
           result ? (
             <RouteCards
+              plan={result}
               routes={result.routes}
               selectedId={selectedId}
               recommendedId={result.recommended_route_id}

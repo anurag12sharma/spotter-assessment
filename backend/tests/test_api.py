@@ -28,3 +28,5 @@ def test_plan_trip_mock(client, settings):
     data = res.json()
     assert len(data["routes"]) == 3
     assert data["recommended_route_id"] == "A"
+    assert "recommendation_explanation" in data
+    assert data["recommendation_explanation"]["winner_route_id"] == "A"

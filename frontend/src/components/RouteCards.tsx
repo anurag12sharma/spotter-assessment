@@ -1,5 +1,6 @@
+import { RouteExplanationDialog } from '@/components/RouteExplanationDialog'
 import { GlassTabs } from '@/components/liquid-glass'
-import type { RouteOption } from '@/types'
+import type { PlanTripResponse, RouteOption } from '@/types'
 import {
   arrivalLabel,
   riskColor,
@@ -10,6 +11,7 @@ import {
 import { AlertTriangle, Clock, Route, ShieldCheck } from 'lucide-react'
 
 interface Props {
+  plan: PlanTripResponse
   routes: RouteOption[]
   selectedId: string | null
   recommendedId: string
@@ -19,6 +21,7 @@ interface Props {
 }
 
 export function RouteCards({
+  plan,
   routes,
   selectedId,
   recommendedId,
@@ -50,6 +53,9 @@ export function RouteCards({
             {recommended.distance_mi} mi · Arrive {arrivalLabel(departureAt, recommended.duration_seconds)}
           </p>
           <p className="mt-1.5 text-sm leading-snug opacity-90">{reason}</p>
+          <div className="mt-2.5">
+            <RouteExplanationDialog plan={plan} recommended={recommended} />
+          </div>
         </div>
       )}
 

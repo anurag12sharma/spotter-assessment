@@ -11,7 +11,7 @@ from trips.domain.geometry import (
     sample_checkpoints,
     simplify_polyline,
 )
-from trips.domain.ranking import RouteScore, rank_routes
+from trips.domain.ranking import RouteScore, build_recommendation_explanation, rank_routes
 from trips.domain.risk import (
     RISK_LABELS,
     RiskLevel,
@@ -171,6 +171,11 @@ class TripPlanner:
             )
 
         recommended_id, reason = rank_routes(scored)
+        explanation = build_recommendation_explanation(
+            scored,
+            load_weight_lb=load_weight_lb,
+            checkpoint_interval_mi=checkpoint_interval_mi,
+        )
         bbox = bounding_box(r.coords for r in routes)
 
         heatmap = None
@@ -192,6 +197,7 @@ class TripPlanner:
             "routes": route_payloads,
             "recommended_route_id": recommended_id,
             "recommendation_reason": reason,
+            "recommendation_explanation": explanation,
             "corridor_bbox": bbox,
             "heatmap": heatmap,
         }

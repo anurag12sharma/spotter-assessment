@@ -167,6 +167,27 @@ def _mock_plan_response(data: dict) -> dict:
                 },
             }
         )
+    from trips.domain.ranking import RouteScore, build_recommendation_explanation, rank_routes
+
+    scored = [
+        RouteScore(
+            route_id=r["id"],
+            no_travel_mi=r["summary"]["no_travel_mi"],
+            severe_mi=r["summary"]["severe_mi"],
+            high_mi=r["summary"]["high_mi"],
+            average_risk=r["summary"]["average_risk"] or 999.0,
+            travel_time_seconds=r["duration_seconds"],
+            payload=r,
+        )
+        for r in routes
+    ]
+    recommended_id, reason = rank_routes(scored)
+    explanation = build_recommendation_explanation(
+        scored,
+        load_weight_lb=data["load_weight_lb"],
+        checkpoint_interval_mi=data["checkpoint_interval_mi"],
+    )
+
     return {
         "origin": {"lat": 41.8781, "lng": -87.6298, "label": "Chicago, IL"},
         "destination": {"lat": 39.7684, "lng": -86.1581, "label": "Indianapolis, IN"},
@@ -174,8 +195,9 @@ def _mock_plan_response(data: dict) -> dict:
         "load_weight_lb": data["load_weight_lb"],
         "checkpoint_interval_mi": data["checkpoint_interval_mi"],
         "routes": routes,
-        "recommended_route_id": "A",
-        "recommendation_reason": "Route A wins on fewest Severe miles: 0.00 vs 5.00 for the next-best option.",
+        "recommended_route_id": recommended_id,
+        "recommendation_reason": reason,
+        "recommendation_explanation": explanation,
         "corridor_bbox": [-88.2, 39.5, -86.0, 42.0],
         "heatmap": {
             "lat_min": 39.5,
