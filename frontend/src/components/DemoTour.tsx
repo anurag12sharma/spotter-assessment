@@ -386,7 +386,7 @@ function RankScene() {
           </li>
         ))}
       </ul>
-      <p className="tour-rise tour-d5 rounded-xl border border-current/10 bg-white/10 px-3 py-2 text-xs leading-relaxed">
+      <p className="tour-rise tour-d5 rounded-xl border border-current/10 bg-white/10 px-3 py-2 text-xs leading-relaxed my-4">
         Worst of the three is <span className="font-semibold" style={{ color: riskColors.high }}>High</span>. Gusts of
         55 mph or more are No Travel on their own. A load can raise wind further: 45–54 mph above 30,000 lb is No
         Travel, and 35–44 mph above 40,000 lb is at least Severe. At 32,000 lb this 38 mph gust stays High.

@@ -42,15 +42,17 @@ export function HeatmapControls({
       }}
     >
       <GlassCard live tint={0.82} className="rounded-2xl px-3 py-2.5 shadow-xl">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex items-center gap-2">
           <span className="text-xs font-bold">Timeline</span>
-          <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-[11px] font-semibold text-white">
+          <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
             +{hour.toFixed(1)}h
           </span>
-          {validAtLabel && <span className="text-[11px] opacity-80">{validAtLabel}</span>}
+          {validAtLabel && (
+            <span className="min-w-0 flex-1 truncate text-[11px] opacity-80">{validAtLabel}</span>
+          )}
           <button
             type="button"
-            className="ml-auto flex size-8 items-center justify-center rounded-full bg-[#0d47a1] text-white shadow-md"
+            className="ml-auto flex size-8 shrink-0 items-center justify-center rounded-full bg-[#0d47a1] text-white shadow-md"
             onClick={() => onPlayingChange(!playing)}
             aria-label={playing ? 'Pause timeline' : 'Play timeline'}
           >
@@ -64,7 +66,7 @@ export function HeatmapControls({
           min={0}
           max={maxHour}
           step={0.05}
-          showValue
+          showValue={false}
           size="sm"
           color="#0d47a1"
           lensScale={0.65}
