@@ -248,7 +248,7 @@ export function RouteExplanationDialog({ plan, recommended }: Props) {
       <GlassDialogTrigger className="w-full" size="sm" icon={<Info className="size-3.5" aria-hidden />}>
         How we chose this route
       </GlassDialogTrigger>
-      <GlassDialogContent className="max-w-lg" tint={0.75}>
+      <GlassDialogContent className="w-[min(94vw,46rem)] max-w-none" tint={0.75}>
         <GlassDialogTitle>Route selection breakdown</GlassDialogTitle>
         <GlassDialogDescription>
           Data sources, risk math, and side-by-side scores for this plan ({plan.origin.label} →{' '}

@@ -7,8 +7,13 @@ import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import dayjs from 'dayjs'
 import { MapPin, Target } from 'lucide-react'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { spotterToaster } from '@/spotter-toast'
 import type { AutosuggestItem } from '@/types'
+
+function toastFormError(description: string) {
+  spotterToaster('Check your trip', { description })
+}
 
 export interface TripFormValues {
   origin: AutosuggestItem
@@ -84,7 +89,6 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
   const [destOptions, setDestOptions] = useState<AutosuggestItem[]>([])
   const [showOriginList, setShowOriginList] = useState(false)
   const [showDestList, setShowDestList] = useState(false)
-  const [localError, setLocalError] = useState<string | null>(null)
   const [departureIso, setDepartureIso] = useState(() =>
     dayjs().add(2, 'hour').format('YYYY-MM-DDTHH:mm'),
   )
@@ -100,7 +104,7 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
       setOriginOptions(await fetchAutosuggest(q))
     } catch {
       setOriginOptions([])
-      setLocalError('Could not reach location search API. Is Django running on port 8000?')
+      toastFormError('Could not reach location search API. Is Django running on port 8000?')
     }
   }, [])
 
@@ -113,17 +117,20 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
       setDestOptions(await fetchAutosuggest(q))
     } catch {
       setDestOptions([])
-      setLocalError('Could not reach location search API. Is Django running on port 8000?')
+      toastFormError('Could not reach location search API. Is Django running on port 8000?')
     }
   }, [])
 
   const debouncedOrigin = useDebouncedSearch(searchOrigin, 280)
   const debouncedDest = useDebouncedSearch(searchDest, 280)
 
+  useEffect(() => {
+    if (submitError) toastFormError(submitError)
+  }, [submitError])
+
   const handlePlan = async () => {
-    setLocalError(null)
     if (originInput.trim().length < 2 || destInput.trim().length < 2) {
-      setLocalError('Enter at least 2 characters for origin and destination')
+      toastFormError('Enter at least 2 characters for origin and destination')
       return
     }
     try {
@@ -139,11 +146,9 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
         intervalMi: Number(intervalMi) as 10 | 25 | 50,
       })
     } catch (e) {
-      setLocalError(e instanceof Error ? e.message : 'Could not resolve locations')
+      toastFormError(e instanceof Error ? e.message : 'Could not resolve locations')
     }
   }
-
-  const err = localError || submitError
 
   return (
     <form
@@ -167,12 +172,6 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
           <h2 className="text-sm font-bold">Plan trip</h2>
           <p className="text-xs opacity-80">Three truck routes · weather at each stop</p>
         </div>
-      )}
-
-      {err && (
-        <p className="rounded-lg bg-red-500/20 px-2.5 py-1.5 text-xs" role="alert">
-          {err}
-        </p>
       )}
 
       <Field>

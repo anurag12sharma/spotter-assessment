@@ -1,7 +1,8 @@
 import { planTrip } from '@/api/client'
 import { AppShell, HudChip } from '@/components/AppShell'
 import { GlassCard, GlassStyles } from '@/components/liquid-glass'
-import { GlassToaster, createToaster } from '@/components/liquid-glass/glass-toast'
+import { GlassToaster } from '@/components/liquid-glass/glass-toast'
+import { spotterToaster } from '@/spotter-toast'
 import { DemoTour, hasSeenTour, markTourSeen } from '@/components/DemoTour'
 import { PlanningDialog } from '@/components/PlanningDialog'
 import { MapView } from '@/components/MapView'
@@ -12,8 +13,6 @@ import { Agentation } from 'agentation'
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
 import './App.css'
-
-export const spotterToaster = createToaster()
 
 function App() {
   const [result, setResult] = useState<PlanTripResponse | null>(null)
