@@ -33,7 +33,14 @@ export function HeatmapControls({
   onLayerChange,
 }: Props) {
   return (
-    <div className="pointer-events-auto absolute right-3 bottom-3 left-3 z-30 lg:right-[calc(320px+1.5rem)] lg:left-[calc(320px+1.5rem)]">
+    <div
+      className="pointer-events-auto absolute z-30"
+      style={{
+        left: 'var(--spotter-map-inset-left)',
+        right: 'var(--spotter-map-inset-right)',
+        bottom: 'var(--spotter-edge)',
+      }}
+    >
       <GlassCard live tint={0.82} className="rounded-2xl px-3 py-2.5 shadow-xl">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-xs font-bold">Timeline</span>

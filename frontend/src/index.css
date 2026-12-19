@@ -32,6 +32,33 @@ body {
   overflow: hidden;
 }
 
+/* Shared HUD insets so map overlays and side panels do not overlap */
+.spotter-shell {
+  --spotter-edge: 0.75rem;
+  --spotter-header-inset: 4.5rem;
+  --spotter-footer-inset: 11.5rem;
+  --spotter-plan-edge: 2.5rem;
+  --spotter-plan-w: min(320px, calc(50vw - 1.5rem));
+  --spotter-routes-w: min(420px, calc(50vw - 1.5rem));
+  --spotter-map-inset-left: var(--spotter-edge);
+  --spotter-map-inset-right: var(--spotter-edge);
+}
+
+@media (min-width: 1024px) {
+  .spotter-shell {
+    --spotter-map-inset-left: calc(var(--spotter-plan-edge) + var(--spotter-plan-w) + var(--spotter-edge));
+  }
+
+  .spotter-shell[data-routes-open='true'] {
+    --spotter-map-inset-right: calc(var(--spotter-routes-w) + var(--spotter-edge) + var(--spotter-edge));
+  }
+
+  .spotter-shell .maplibregl-ctrl-top-right {
+    top: calc(var(--spotter-header-inset) + 0.25rem);
+    right: var(--spotter-map-inset-right);
+  }
+}
+
 /*
   Ink follows the glass engine's tone. Do not paint HUD panels opaque white —
   only swap font color so copy stays readable on dark or light glass.

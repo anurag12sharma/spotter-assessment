@@ -59,62 +59,73 @@ function formatDelta(key: string, winner: number, runner: number): string | null
   return `${delta.toFixed(1)} ${key.includes('_mi') ? 'mi' : ''} less`.trim()
 }
 
-function CompareBars({
-  decisive,
-}: {
-  decisive: DecisiveFactor
-}) {
+function TimeCompare({ decisive }: { decisive: DecisiveFactor }) {
+  const w = decisive.winner_value
+  const r = decisive.runner_up_value
+
+  return (
+    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
+      <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-2 py-2.5 text-center">
+        <p className="text-[10px] font-semibold tracking-wide uppercase opacity-80">
+          Route {decisive.winner_route_id}
+        </p>
+        <p className="mt-1 text-lg font-bold tabular-nums leading-none">{formatMinutes(w)}</p>
+      </div>
+      <span className="px-0.5 text-[10px] font-bold uppercase tracking-wider opacity-50">vs</span>
+      <div className="rounded-xl border border-current/10 bg-black/15 px-2 py-2.5 text-center">
+        <p className="text-[10px] font-semibold tracking-wide uppercase opacity-75">
+          Route {decisive.runner_up_route_id}
+        </p>
+        <p className="mt-1 text-lg font-bold tabular-nums leading-none opacity-90">{formatMinutes(r)}</p>
+      </div>
+    </div>
+  )
+}
+
+function MetricCompare({ decisive }: { decisive: DecisiveFactor }) {
   const key = decisive.criterion_key
   const w = decisive.winner_value
   const r = decisive.runner_up_value
-  const meta = CRITERION_META[key]
-  if (!meta || meta.unit === 'time') {
-    return (
-      <div className="mt-2 grid grid-cols-2 gap-2 text-center text-[12px]">
-        <div className="rounded-lg bg-emerald-500/25 px-2 py-1.5">
-          <p className="text-[10px] font-semibold uppercase opacity-75">Route {decisive.winner_route_id}</p>
-          <p className="mt-0.5 text-sm font-bold tabular-nums">{formatMinutes(w)}</p>
-        </div>
-        <div className="rounded-lg bg-black/15 px-2 py-1.5">
-          <p className="text-[10px] font-semibold uppercase opacity-75">
-            Route {decisive.runner_up_route_id}
-          </p>
-          <p className="mt-0.5 text-sm font-bold tabular-nums opacity-90">{formatMinutes(r)}</p>
-        </div>
-      </div>
-    )
-  }
-
   const max = Math.max(w, r, key === 'average_risk' ? 0.5 : 1)
   const wPct = Math.min(100, (w / max) * 100)
   const rPct = Math.min(100, (r / max) * 100)
-
   const formatVal = (v: number) =>
     key === 'average_risk' ? v.toFixed(2) : `${v.toFixed(1)} mi`
 
-  return (
-    <div className="mt-2 space-y-2">
-      {(
-        [
-          [decisive.winner_route_id, w, wPct, true],
-          [decisive.runner_up_route_id, r, rPct, false],
-        ] as const
-      ).map(([id, val, pct, isWinner]) => (
-        <div key={id} className="flex items-center gap-2 text-[12px]">
-          <span className={`w-7 shrink-0 font-semibold ${isWinner ? '' : 'opacity-75'}`}>{id}</span>
-          <div className="relative h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-black/20">
-            <span
-              className={`absolute inset-y-0 left-0 rounded-full ${isWinner ? 'bg-emerald-400/90' : 'bg-white/35'}`}
-              style={{ width: `${pct}%` }}
-            />
-          </div>
-          <span className={`w-14 shrink-0 text-right tabular-nums ${isWinner ? 'font-semibold' : 'opacity-80'}`}>
-            {formatVal(val)}
-          </span>
-        </div>
-      ))}
+  const cell = (id: string, val: number, pct: number, isWinner: boolean) => (
+    <div
+      className={`rounded-xl border px-2.5 py-2.5 text-center ${
+        isWinner
+          ? 'border-emerald-400/35 bg-emerald-500/20'
+          : 'border-current/10 bg-black/15'
+      }`}
+    >
+      <p className="text-[10px] font-semibold tracking-wide uppercase opacity-80">Route {id}</p>
+      <p className="mt-1 text-base font-bold tabular-nums">{formatVal(val)}</p>
+      <div className="relative mx-auto mt-2 h-1.5 w-full max-w-[140px] overflow-hidden rounded-full bg-black/25">
+        <span
+          className={`absolute inset-y-0 left-0 rounded-full ${isWinner ? 'bg-emerald-400/90' : 'bg-white/40'}`}
+          style={{ width: `${pct}%` }}
+        />
+      </div>
     </div>
   )
+
+  return (
+    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
+      {cell(decisive.winner_route_id, w, wPct, true)}
+      <span className="px-0.5 text-[10px] font-bold uppercase tracking-wider opacity-50">vs</span>
+      {cell(decisive.runner_up_route_id, r, rPct, false)}
+    </div>
+  )
+}
+
+function CompareStrip({ decisive }: { decisive: DecisiveFactor }) {
+  const meta = CRITERION_META[decisive.criterion_key]
+  if (meta?.unit === 'time') {
+    return <TimeCompare decisive={decisive} />
+  }
+  return <MetricCompare decisive={decisive} />
 }
 
 function ExtraEdgePills({
@@ -151,11 +162,11 @@ function ExtraEdgePills({
   if (extras.length === 0) return null
 
   return (
-    <ul className="m-0 mt-2 flex flex-wrap gap-1.5 p-0">
+    <ul className="m-0 flex flex-wrap justify-center gap-1.5 p-0 pt-2">
       {extras.map((e) => (
         <li
           key={e.label}
-          className="list-none rounded-full border border-current/15 bg-black/10 px-2 py-0.5 text-[11px] font-medium opacity-90"
+          className="list-none rounded-full border border-current/15 bg-black/10 px-2.5 py-0.5 text-[11px] font-medium opacity-90"
         >
           {e.label}
         </li>
@@ -172,7 +183,7 @@ interface Props {
 
 export function RouteWinSummary({ explanation, recommended, fallbackReason }: Props) {
   if (!explanation) {
-    return <p className="mt-1.5 text-sm leading-snug opacity-90">{fallbackReason}</p>
+    return <p className="mt-1.5 text-center text-sm leading-snug opacity-90">{fallbackReason}</p>
   }
 
   const decisive = explanation.decisive_factor
@@ -180,7 +191,7 @@ export function RouteWinSummary({ explanation, recommended, fallbackReason }: Pr
 
   if (!decisive || !runnerId) {
     return (
-      <div className="mt-1.5 rounded-lg border border-current/10 bg-black/10 px-2.5 py-2 text-sm">
+      <div className="mt-1.5 rounded-lg border border-current/10 bg-black/10 px-3 py-2.5 text-center text-sm">
         <p className="font-semibold">Best match for this departure</p>
         <p className="mt-0.5 text-[12px] opacity-85">
           {recommended.distance_mi} mi · {recommended.duration_label} with{' '}
@@ -200,29 +211,33 @@ export function RouteWinSummary({ explanation, recommended, fallbackReason }: Pr
   const deltaLabel = formatDelta(decisive.criterion_key, decisive.winner_value, decisive.runner_up_value)
 
   return (
-    <div className="mt-1.5 rounded-lg border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-2">
-      <div className="flex items-start gap-2">
-        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-emerald-500/30">
-          <Icon className="size-3.5" aria-hidden />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-400/95">
-            Why Route {decisive.winner_route_id} beats {runnerId}
-          </p>
-          <p className="mt-0.5 text-sm font-semibold leading-snug">{meta.winVerb}</p>
-          {deltaLabel ? (
-            <p className="mt-1 inline-flex items-center rounded-full bg-emerald-500/25 px-2 py-0.5 text-[12px] font-semibold text-emerald-100">
-              {deltaLabel}
+    <div className="mt-2.5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 px-3 py-3">
+      <div className="flex items-start justify-between gap-3 border-b border-current/10 pb-3">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-emerald-500/30">
+            <Icon className="size-4" aria-hidden />
+          </span>
+          <div className="min-w-0 text-left">
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-400/95">
+              Route {decisive.winner_route_id} vs {runnerId}
             </p>
-          ) : (
-            <p className="mt-0.5 text-[12px] leading-snug opacity-85">
-              Tighter on {decisive.criterion_label.toLowerCase()} than Route {runnerId}
-            </p>
-          )}
+            <p className="mt-0.5 text-sm font-semibold leading-tight">{meta.winVerb}</p>
+          </div>
         </div>
+        {deltaLabel ? (
+          <span className="shrink-0 rounded-full bg-emerald-500/30 px-2.5 py-1 text-center text-[11px] font-bold leading-tight text-emerald-50">
+            {deltaLabel}
+          </span>
+        ) : null}
       </div>
 
-      <CompareBars decisive={decisive} />
+      {!deltaLabel && (
+        <p className="pt-2 text-center text-[12px] leading-snug opacity-85">
+          Tighter on {decisive.criterion_label.toLowerCase()} than Route {runnerId}
+        </p>
+      )}
+
+      <CompareStrip decisive={decisive} />
 
       <ExtraEdgePills explanation={explanation} decisiveKey={decisive.criterion_key} />
     </div>

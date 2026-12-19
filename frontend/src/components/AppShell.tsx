@@ -13,7 +13,10 @@ interface Props {
 
 export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, onShowTour }: Props) {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#0a1628]">
+    <div
+      className="spotter-shell relative h-full w-full overflow-hidden bg-[#0a1628]"
+      data-routes-open={routesPanel ? 'true' : 'false'}
+    >
       <div className="absolute inset-0 z-0">{map}</div>
 
       <header className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex justify-center px-3 pt-3 sm:px-4">
@@ -44,7 +47,7 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
           live
           tint={0.82}
           blur={4}
-          className="pointer-events-auto w-[min(320px,calc(50vw-1.5rem))] rounded-2xl p-3 shadow-xl"
+          className="pointer-events-auto w-[var(--spotter-plan-w)] rounded-2xl p-3 shadow-xl"
         >
           <div className="relative z-10 max-h-[min(78vh,calc(100vh-6rem))] overflow-x-hidden overflow-y-auto overscroll-contain px-0.5">
             {planPanel}
@@ -53,14 +56,14 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
       </div>
 
       {routesPanel && (
-        <div className="pointer-events-none absolute top-1/2 right-3 z-20 hidden -translate-y-1/2 lg:block">
+        <div className="pointer-events-none absolute top-[calc(var(--spotter-header-inset)+0.5rem)] right-3 bottom-[calc(var(--spotter-footer-inset)+0.5rem)] z-20 hidden max-h-none lg:block">
           <GlassCard
             live
             tint={0.82}
             blur={4}
-            className="pointer-events-auto w-[min(420px,calc(50vw-1.5rem))] rounded-2xl p-3 shadow-xl"
+            className="pointer-events-auto flex h-full max-h-full w-[var(--spotter-routes-w)] flex-col rounded-2xl p-3 shadow-xl"
           >
-            <div className="relative z-10 max-h-[min(78vh,calc(100vh-6rem))] overflow-x-hidden overflow-y-auto overscroll-contain">
+            <div className="relative z-10 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
               {routesPanel}
             </div>
           </GlassCard>

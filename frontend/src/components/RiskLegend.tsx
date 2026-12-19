@@ -19,7 +19,11 @@ export function RiskLegend({ layer }: Props) {
     <GlassCard
       live
       tint={0.82}
-      className="pointer-events-none absolute top-[4.5rem] left-3 z-20 rounded-xl px-2.5 py-1.5 shadow-md lg:left-[calc(320px+1rem)]"
+      className="pointer-events-none absolute z-20 rounded-xl px-2.5 py-1.5 shadow-md"
+      style={{
+        top: 'calc(var(--spotter-header-inset) + 0.35rem)',
+        left: 'var(--spotter-map-inset-left)',
+      }}
     >
       <p className="mb-1 text-[11px] font-bold">{labels[layer]}</p>
       <div className="flex items-center gap-1">
