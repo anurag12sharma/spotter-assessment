@@ -31,3 +31,304 @@ body {
   background: var(--color-spotter-surface);
   overflow: hidden;
 }
+
+/*
+  Ink follows the glass engine's tone. Do not paint HUD panels opaque white —
+  only swap font color so copy stays readable on dark or light glass.
+*/
+[data-glass-host][data-glass-tone='dark'],
+[data-glass-popup][data-glass-tone='dark'] {
+  --spotter-ink: #f8fafc;
+  --spotter-muted: #cbd5e1;
+  --spotter-accent: #93c5fd;
+  color: var(--spotter-ink);
+  color-scheme: dark;
+}
+
+[data-glass-host][data-glass-tone='light'],
+[data-glass-popup][data-glass-tone='light'] {
+  --spotter-ink: #0f172a;
+  --spotter-muted: #475569;
+  --spotter-accent: #0d47a1;
+  color: var(--spotter-ink);
+  color-scheme: light;
+}
+
+[data-glass-tone='dark'] :is(
+  .text-neutral-900,
+  .text-neutral-800,
+  .text-neutral-700,
+  .text-slate-900,
+  .text-slate-800,
+  .text-slate-700
+) {
+  color: var(--spotter-ink, #f8fafc) !important;
+}
+
+[data-glass-tone='dark'] :is(
+  .text-neutral-600,
+  .text-neutral-500,
+  .text-slate-600,
+  .text-slate-500
+) {
+  color: var(--spotter-muted, #cbd5e1) !important;
+}
+
+[data-glass-tone='dark'] :is(.text-\[\#0d47a1\], .text-\[\#0a2d5c\]) {
+  color: var(--spotter-accent, #93c5fd) !important;
+}
+
+[data-glass-tone='light'] :is(
+  .text-neutral-900,
+  .text-neutral-800,
+  .text-slate-900
+) {
+  color: var(--spotter-ink, #0f172a) !important;
+}
+
+[data-glass-tone='light'] :is(.text-neutral-600, .text-neutral-500, .text-slate-600) {
+  color: var(--spotter-muted, #475569) !important;
+}
+
+[data-glass-tone='dark'] label,
+[data-glass-tone='dark'] [data-slot='label'],
+[data-glass-tone='light'] label,
+[data-glass-tone='light'] [data-slot='label'] {
+  color: var(--spotter-ink) !important;
+}
+
+[data-glass-tone='dark'] input,
+[data-glass-tone='dark'] [role='combobox'],
+[data-glass-tone='dark'] [role='spinbutton'],
+[data-glass-tone='light'] input,
+[data-glass-tone='light'] [role='combobox'],
+[data-glass-tone='light'] [role='spinbutton'] {
+  color: var(--spotter-ink) !important;
+}
+
+[data-glass-tone='dark'] ::placeholder {
+  color: #94a3b8 !important;
+}
+
+[data-glass-tone='light'] ::placeholder {
+  color: #64748b !important;
+}
+
+[data-glass-popup][data-glass-tone='dark'] [role='option'],
+[data-glass-popup][data-glass-tone='dark'] [role='listbox'] {
+  color: #f8fafc !important;
+}
+
+[data-glass-popup][data-glass-tone='light'] [role='option'],
+[data-glass-popup][data-glass-tone='light'] [role='listbox'] {
+  color: #0f172a !important;
+}
+
+[data-glass-popup][data-glass-tone='dark'] [data-highlighted] {
+  background-color: rgb(255 255 255 / 0.12);
+}
+
+[data-glass-popup][data-glass-tone='light'] [data-highlighted] {
+  background-color: rgb(0 0 0 / 0.08);
+}
+
+[data-glass-tone='dark'] [role='tab']:not([aria-selected='true']) {
+  color: #e2e8f0 !important;
+}
+
+[data-glass-host][data-glass-tone='dark'] [data-glass-host] {
+  color: #f8fafc;
+}
+
+[data-glass-tone='light'] [role='tab']:not([aria-selected='true']) {
+  color: #334155 !important;
+}
+
+.spotter-date-reel,
+.spotter-date-reel > .relative {
+  width: 100%;
+  max-width: 100%;
+  transform: translateZ(0);
+  transform-style: flat;
+}
+
+.spotter-date-reel [data-reel] {
+  min-width: 0;
+  overflow: hidden;
+  contain: paint;
+}
+
+[data-reel-window] {
+  overflow: hidden !important;
+  white-space: nowrap;
+}
+
+[data-glass-tone='dark'] [data-reel-window] {
+  color: #f8fafc !important;
+}
+
+[data-glass-tone='light'] [data-reel-window] {
+  color: #0f172a !important;
+}
+
+[data-glass-tone='dark'] [data-reel-drum]:not([data-reel-window]) {
+  color: #94a3b8 !important;
+}
+
+.spotter-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+@keyframes checkpoint-soft-pulse {
+  0%,
+  100% {
+    opacity: var(--cp-opacity-min, 0.45);
+    transform: scale(var(--cp-scale-min, 1));
+  }
+  50% {
+    opacity: var(--cp-opacity-max, 0.78);
+    transform: scale(calc(var(--cp-scale-min, 1) * 1.12));
+  }
+}
+
+.checkpoint-marker {
+  border-radius: 9999px;
+  border: 2px solid #fff;
+  cursor: pointer;
+  will-change: transform, opacity;
+}
+
+.checkpoint-marker--pulse {
+  animation: checkpoint-soft-pulse 2.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .checkpoint-marker--pulse {
+    animation: none;
+  }
+}
+
+/* CSS 3D semi — used in the header and as the map marker */
+.truck-3d {
+  --truck-scale: 1;
+  width: calc(44px * var(--truck-scale));
+  height: calc(44px * var(--truck-scale));
+  perspective: 240px;
+  pointer-events: none;
+}
+
+.truck-3d__scene {
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: rotateX(58deg) rotateZ(calc(var(--heading, 0deg) + 90deg));
+}
+
+.truck-3d__body {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateZ(0);
+}
+
+.truck-3d__trailer,
+.truck-3d__cab,
+.truck-3d__hood {
+  position: absolute;
+  transform-style: preserve-3d;
+}
+
+.truck-3d__face {
+  position: absolute;
+  backface-visibility: hidden;
+}
+
+.truck-3d__trailer {
+  left: 18%;
+  top: 28%;
+  width: 58%;
+  height: 44%;
+}
+
+.truck-3d__cab {
+  left: 4%;
+  top: 30%;
+  width: 22%;
+  height: 40%;
+}
+
+.truck-3d__hood {
+  left: 0%;
+  top: 36%;
+  width: 10%;
+  height: 28%;
+}
+
+.truck-3d__trailer .truck-3d__face--top {
+  inset: 0;
+  background: linear-gradient(135deg, #1e88e5 0%, #0d47a1 70%);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25);
+}
+
+.truck-3d__trailer .truck-3d__face--side {
+  top: 0;
+  left: 100%;
+  width: 10px;
+  height: 100%;
+  background: #0a2d5c;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.truck-3d__trailer .truck-3d__face--front {
+  left: 0;
+  top: 100%;
+  width: 100%;
+  height: 10px;
+  background: #1565c0;
+  transform-origin: top center;
+  transform: rotateX(-90deg);
+}
+
+.truck-3d__cab .truck-3d__face--top {
+  inset: 0;
+  background: linear-gradient(135deg, #42a5f5, #1565c0);
+  box-shadow: inset 0 -6px 0 #90caf9;
+}
+
+.truck-3d__cab .truck-3d__face--side {
+  top: 0;
+  left: 100%;
+  width: 12px;
+  height: 100%;
+  background: #0d47a1;
+  transform-origin: left center;
+  transform: rotateY(90deg);
+}
+
+.truck-3d__hood .truck-3d__face--top {
+  inset: 0;
+  background: #ef6c00;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2);
+}
+
+.truck-3d__wheel {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #111;
+  box-shadow: inset 0 0 0 1.5px #9e9e9e;
+  transform: translateZ(2px);
+}
+
+.truck-3d--playing .truck-3d__scene {
+  filter: drop-shadow(0 0 6px rgba(13, 71, 161, 0.55));
+}
+
+.truck-3d--sm {
+  --truck-scale: 0.82;
+}

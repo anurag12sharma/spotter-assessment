@@ -1,25 +1,21 @@
+import { GlassTabs } from '@/components/liquid-glass'
 import type { RouteOption } from '@/types'
-import { riskColors } from '@/theme'
-import { GlassBadge, GlassTabs } from '@/components/liquid-glass'
-import { CheckCircle2 } from 'lucide-react'
+import {
+  arrivalLabel,
+  riskColor,
+  riskMilesSummary,
+  timeDeltaVsRecommended,
+  worstCheckpoint,
+} from '@/utils/tripInsights'
+import { AlertTriangle, Clock, Route, ShieldCheck } from 'lucide-react'
 
 interface Props {
   routes: RouteOption[]
   selectedId: string | null
   recommendedId: string
   reason: string
+  departureAt: string
   onSelect: (id: string) => void
-}
-
-function riskBar(route: RouteOption) {
-  const s = route.summary
-  const total =
-    s.severe_mi + s.high_mi + s.moderate_mi + s.low_mi + s.unknown_mi + s.no_travel_mi || 1
-  return [
-    { key: 'severe', pct: (s.severe_mi / total) * 100, color: riskColors.severe },
-    { key: 'high', pct: (s.high_mi / total) * 100, color: riskColors.high },
-    { key: 'mod', pct: (s.moderate_mi / total) * 100, color: riskColors.moderate },
-  ]
 }
 
 export function RouteCards({
@@ -27,66 +23,105 @@ export function RouteCards({
   selectedId,
   recommendedId,
   reason,
+  departureAt,
   onSelect,
 }: Props) {
-  const activeId = selectedId ?? routes[0]?.id ?? null
-  const active = routes.find((r) => r.id === activeId) ?? routes[0]
+  const activeId = selectedId ?? recommendedId
+  const recommended = routes.find((r) => r.id === recommendedId) ?? routes[0]
+  const active = routes.find((r) => r.id === activeId) ?? recommended
+  const worst = active ? worstCheckpoint(active) : null
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3">
-      <h2 className="text-lg font-bold text-neutral-900">Route comparison</h2>
-      <p className="rounded-xl bg-[#0d47a1]/8 px-3 py-2 text-sm text-neutral-700">{reason}</p>
+    <div className="flex w-full flex-col gap-2.5">
+      <div className="flex items-center gap-2">
+        <ShieldCheck className="size-4 shrink-0" aria-hidden />
+        <h2 className="text-sm font-bold">Your recommendation</h2>
+      </div>
+
+      {recommended && (
+        <div className="rounded-xl border border-current/15 bg-black/10 px-3 py-2.5">
+          <p className="text-[11px] font-semibold tracking-wide uppercase opacity-80">
+            Best balance of time &amp; weather
+          </p>
+          <p className="mt-0.5 text-base font-bold">
+            Route {recommended.id} · {recommended.duration_label}
+          </p>
+          <p className="text-sm opacity-90">
+            {recommended.distance_mi} mi · Arrive {arrivalLabel(departureAt, recommended.duration_seconds)}
+          </p>
+          <p className="mt-1.5 text-sm leading-snug opacity-90">{reason}</p>
+        </div>
+      )}
 
       <GlassTabs
-        aria-label="Select route"
+        aria-label="Compare routes on map"
         value={activeId}
         onValueChange={onSelect}
-        highlightClassName="bg-white shadow-sm"
+        size="sm"
         className="w-full"
+        highlightClassName="bg-[#0d47a1] text-white"
         options={routes.map((r) => ({
           value: r.id,
-          label: (
-            <span className="flex items-center gap-1">
-              Route {r.id}
-              {r.id === recommendedId && (
-                <CheckCircle2 className="size-3.5 text-[#0d47a1]" aria-hidden />
-              )}
-            </span>
-          ),
+          label: `Route ${r.id}`,
         }))}
       />
 
       {active && (
-        <div className="min-h-0 flex-1 overflow-y-auto rounded-2xl bg-white/40 p-3">
-          <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="space-y-2 rounded-xl border border-current/10 bg-black/10 px-3 py-2.5">
+          <div className="flex items-start justify-between gap-2">
             <div>
-              <p className="text-2xl font-bold text-[#0d47a1]">{active.duration_label}</p>
-              <p className="text-sm text-neutral-600">{active.distance_mi} mi</p>
+              <p className="flex items-center gap-1.5 text-sm font-semibold">
+                <Route className="size-3.5" aria-hidden />
+                Viewing Route {active.id}
+              </p>
+              <p className="flex items-center gap-1.5 text-xl font-bold">
+                <Clock className="size-4" aria-hidden />
+                {active.duration_label}
+              </p>
             </div>
-            {active.id === recommendedId && (
-              <GlassBadge className="text-xs">Recommended</GlassBadge>
-            )}
+            <span
+              className="rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize text-white"
+              style={{ backgroundColor: riskColor(active.summary.average_risk_label) }}
+            >
+              {active.summary.average_risk_label} avg
+            </span>
           </div>
-          <p className="mb-3 text-sm font-semibold capitalize text-neutral-800">
-            Avg {active.summary.average_risk_label} risk
-          </p>
-          <div className="flex h-2 overflow-hidden rounded-full bg-neutral-200">
-            {riskBar(active).map((seg) => (
-              <div
-                key={seg.key}
-                style={{ width: `${seg.pct}%`, backgroundColor: seg.color }}
-                title={seg.key}
-              />
-            ))}
-          </div>
-          <ul className="mt-4 space-y-1 text-sm text-neutral-600">
-            <li>Low risk: {active.summary.low_mi} mi</li>
-            <li>Moderate: {active.summary.moderate_mi} mi</li>
-            <li>High: {active.summary.high_mi} mi</li>
-            <li>Severe: {active.summary.severe_mi} mi</li>
+
+          <ul className="m-0 list-none space-y-1 p-0 text-sm opacity-90">
+            <li>{riskMilesSummary(active)}</li>
+            <li>
+              Arrival {arrivalLabel(departureAt, active.duration_seconds)}
+              {recommended && active.id !== recommended.id && (
+                <span className="opacity-75">
+                  {' '}
+                  ({timeDeltaVsRecommended(active, recommended)})
+                </span>
+              )}
+            </li>
           </ul>
+
+          {worst && (
+            <div className="flex gap-2 rounded-lg bg-amber-500/20 px-2.5 py-2 text-sm">
+              <AlertTriangle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              <div>
+                <strong className="block">Watch along the route</strong>
+                Near mile ~{worst.distance_mi.toFixed(0)} around{' '}
+                {new Date(worst.eta).toLocaleTimeString(undefined, {
+                  hour: 'numeric',
+                  minute: '2-digit',
+                })}
+                : {worst.risk} risk
+                {worst.wind_mph != null ? `, wind ${worst.wind_mph.toFixed(0)} mph` : ''}
+                {worst.rain_inhr != null && worst.rain_inhr > 0
+                  ? `, rain ${worst.rain_inhr.toFixed(2)} in/hr`
+                  : ''}
+              </div>
+            </div>
+          )}
         </div>
       )}
+
+      <p className="text-[11px] opacity-70">Use the timeline to preview weather hour-by-hour.</p>
     </div>
   )
 }

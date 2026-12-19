@@ -318,21 +318,25 @@ class Reels {
       const visible = Math.abs(theta) < Math.PI / 2 - 1e-3
       const cos = Math.cos(theta)
       const p = D / (D + R * (1 - cos))
-      const transform = visible ? `translate3d(0px, ${(R * Math.sin(theta)).toFixed(2)}px, 0px) scale(${p.toFixed(4)}, ${(p * cos).toFixed(4)})` : 'scale(0)'
+      const transform = visible
+        ? `translateY(${(R * Math.sin(theta)).toFixed(2)}px) scale(${p.toFixed(4)}, ${(p * cos).toFixed(4)})`
+        : 'scale(0)'
       const opacity = visible ? Math.pow(cos, fade).toFixed(3) : '0'
-      for (const [nodes, lens] of [
-        [reel.drum, false],
-        [reel.lens, true],
-      ] as const) {
-        const node = nodes[slot]
-        if (!node) continue
-        if (reel.shown[slot + (lens ? NODES : 0)] !== text) {
+      const node = reel.drum[slot]
+      if (node) {
+        if (reel.shown[slot] !== text) {
           node.textContent = text
-          reel.shown[slot + (lens ? NODES : 0)] = text
+          reel.shown[slot] = text
         }
         node.style.transform = transform
-        node.style.opacity = lens ? (visible ? '1' : '0') : opacity
+        node.style.opacity = opacity
       }
+    }
+    const currentText = reel.spec.label(valueAt(reel.spec, Math.round(reel.pos)))
+    const lens = reel.lens[0]
+    if (lens && reel.shown[NODES] !== currentText) {
+      lens.textContent = currentText
+      reel.shown[NODES] = currentText
     }
   }
 }
@@ -456,7 +460,7 @@ export function GlassDateReel({
     hourCycle,
     locale: names,
     controller: ctl,
-    className: 'relative isolate flex',
+    className: 'relative isolate flex w-full min-w-0',
     ...rest,
   }
 
@@ -466,7 +470,7 @@ export function GlassDateReel({
   }
 
   return (
-    <div ref={root} data-reel-intro={introState === 'wait' ? '' : undefined} className={`relative inline-flex select-none ${className}`}>
+    <div ref={root} data-reel-intro={introState === 'wait' ? '' : undefined} className={`relative flex min-w-0 select-none ${className}`}>
       {mode === 'time' ? (
         <TimeInput {...(shared as ComponentProps<typeof TimeInput>)}>{render as never}</TimeInput>
       ) : (
@@ -536,7 +540,7 @@ function ReelRow({
       {/* The band: one flat fill across every reel, behind the entry each one holds. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 z-[1] rounded-xl bg-black/[0.05] dark:bg-white/[0.1]"
+        className="pointer-events-none absolute inset-x-0 z-[1] overflow-hidden rounded-xl bg-black/[0.05] dark:bg-white/[0.1]"
         style={{ top: height / 2 - DATE_REEL.row / 2, height: DATE_REEL.row }}
       />
       {editable.map((s, i) => (
@@ -625,7 +629,7 @@ function ReelColumn({
     }
     reel.el = el.current
     reel.drum = Array.from(drum.current?.children ?? []) as HTMLElement[]
-    reel.lens = Array.from(lens.current?.children ?? []) as HTMLElement[]
+    reel.lens = lens.current ? [lens.current] : []
     reel.shown = []
     reels.draw(reel)
   }, [reels, segment.type, spec]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -784,8 +788,8 @@ function ReelColumn({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onKeyDownCapture={onKeyDownCapture}
-      className="relative cursor-grab touch-none px-2 text-lg tabular-nums in-data-dragging:cursor-grabbing in-data-disabled:cursor-default in-data-disabled:opacity-50"
-      style={{ height, '--reel-i': order } as CSSProperties}
+      className="relative min-w-0 flex-1 cursor-grab touch-none overflow-hidden px-0.5 text-[13px] tabular-nums in-data-dragging:cursor-grabbing in-data-disabled:cursor-default in-data-disabled:opacity-50"
+      style={{ height, '--reel-i': order, contain: 'paint', transformStyle: 'flat' } as CSSProperties}
     >
       {/* As wide as its widest entry. */}
       <span aria-hidden className="invisible grid font-medium" style={{ height: DATE_REEL.row, lineHeight: `${DATE_REEL.row}px`, marginTop: height / 2 - DATE_REEL.row / 2 }}>
@@ -807,19 +811,19 @@ function ReelColumn({
           <span key={i} data-reel-item="" className={item} style={itemStyle} />
         ))}
       </span>
-      {/* What the band holds, sharp, over it. */}
+      {/* One sharp label in the band — no 3D copies (those smear inside liquid-glass cards). */}
       <span
         ref={lens}
         aria-hidden
-        data-reel-drum=""
         data-reel-window=""
-        className="pointer-events-none absolute inset-x-2 z-[2] overflow-hidden font-medium text-neutral-900 in-data-reel-intro:opacity-0 in-data-invalid:text-[#FF3B30] dark:text-white dark:in-data-invalid:text-[#FF453A]"
-        style={{ top: height / 2 - DATE_REEL.row / 2, height: DATE_REEL.row, transition: fade(playing ? order : 0) }}
-      >
-        {Array.from({ length: NODES }, (_, i) => (
-          <span key={i} data-reel-item="" className={item} style={{ ...itemStyle, top: DATE_REEL.row / 2 }} />
-        ))}
-      </span>
+        className="pointer-events-none absolute inset-x-0 z-[2] flex items-center justify-center overflow-hidden font-medium text-neutral-900 in-data-reel-intro:opacity-0 in-data-invalid:text-[#FF3B30] dark:text-white data-[glass-tone=dark]:text-white"
+        style={{
+          top: height / 2 - DATE_REEL.row / 2,
+          height: DATE_REEL.row,
+          lineHeight: `${DATE_REEL.row}px`,
+          transition: fade(playing ? order : 0),
+        }}
+      />
       {/* UI SDK's segment: the spinbutton the keyboard, the form and assistive technology use, over the
           whole reel, its text out of sight. No on-screen keyboard: on a phone the reel is turned.
           UI SDK selects the segment's text whenever its value changes while it has focus. iOS draws

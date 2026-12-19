@@ -18,15 +18,15 @@ export function RiskLegend({ layer }: Props) {
   return (
     <GlassCard
       live
-      tint={0.9}
-      className="pointer-events-none absolute top-24 left-4 z-20 rounded-xl px-3 py-2 shadow-md lg:left-[calc(380px+1.25rem)]"
+      tint={0.82}
+      className="pointer-events-none absolute top-[4.5rem] left-3 z-20 rounded-xl px-2.5 py-1.5 shadow-md lg:left-[calc(320px+1rem)]"
     >
-      <p className="mb-1 text-xs font-bold text-neutral-800">{labels[layer]}</p>
+      <p className="mb-1 text-[11px] font-bold">{labels[layer]}</p>
       <div className="flex items-center gap-1">
         {stops.map((c) => (
-          <span key={c} className="h-2 w-7 rounded-sm" style={{ backgroundColor: c }} />
+          <span key={c} className="h-2 w-6 rounded-sm" style={{ backgroundColor: c }} />
         ))}
-        <span className="ml-1 text-[10px] text-neutral-600">low → high</span>
+        <span className="ml-1 text-[10px] opacity-70">low → high</span>
       </div>
     </GlassCard>
   )

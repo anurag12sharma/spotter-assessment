@@ -79,21 +79,23 @@ function App() {
 
   const mobileMenu = (
     <>
-      <GlassCard live tint={0.9} className="pointer-events-auto rounded-2xl p-4 shadow-lg">
+      <GlassCard live tint={0.82} className="pointer-events-auto rounded-2xl p-3 shadow-lg">
         <TripForm
           loading={mutation.isPending}
           onSubmit={handleSubmit}
           submitError={null}
           planSucceeded={planSucceeded}
+          compact
         />
       </GlassCard>
       {result && (
-        <GlassCard live tint={0.9} className="pointer-events-auto max-h-72 overflow-y-auto rounded-2xl p-4 shadow-lg">
+        <GlassCard live tint={0.82} className="pointer-events-auto max-h-72 overflow-y-auto rounded-2xl p-3 shadow-lg">
           <RouteCards
             routes={result.routes}
             selectedId={selectedId}
             recommendedId={result.recommended_route_id}
             reason={result.recommendation_reason}
+            departureAt={result.departure_at}
             onSelect={setSelectedId}
           />
         </GlassCard>
@@ -128,6 +130,7 @@ function App() {
               selectedId={selectedId}
               recommendedId={result.recommended_route_id}
               reason={result.recommendation_reason}
+              departureAt={result.departure_at}
               onSelect={setSelectedId}
             />
           ) : null

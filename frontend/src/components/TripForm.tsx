@@ -23,6 +23,7 @@ interface Props {
   onSubmit: (values: TripFormValues) => void
   submitError?: string | null
   planSucceeded?: boolean
+  compact?: boolean
 }
 
 function useDebouncedSearch(fn: (q: string) => void, ms: number) {
@@ -54,13 +55,13 @@ function SuggestList({
 }) {
   if (!items.length) return null
   return (
-    <GlassCard className="absolute top-full right-0 left-0 z-50 mt-1 max-h-48 overflow-y-auto rounded-xl p-1 shadow-lg">
+    <GlassCard live tint={0.82} className="absolute top-full right-0 left-0 z-50 mt-1 max-h-40 overflow-y-auto rounded-xl p-1 shadow-lg">
       <ul className="m-0 list-none p-0">
         {items.map((item) => (
           <li key={item.id}>
             <button
               type="button"
-              className="w-full rounded-lg px-3 py-2 text-left text-sm text-neutral-800 hover:bg-black/5"
+              className="w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-black/5"
               onClick={() => onPick(item)}
             >
               {item.label}
@@ -72,7 +73,9 @@ function SuggestList({
   )
 }
 
-export function TripForm({ loading, onSubmit, submitError, planSucceeded }: Props) {
+const fieldLabel = 'mb-1 text-xs font-semibold'
+
+export function TripForm({ loading, onSubmit, submitError, planSucceeded, compact }: Props) {
   const [origin, setOrigin] = useState<AutosuggestItem | null>(null)
   const [destination, setDestination] = useState<AutosuggestItem | null>(null)
   const [originInput, setOriginInput] = useState('')
@@ -144,31 +147,40 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded }: Prop
 
   return (
     <form
-      className="flex flex-col gap-4"
+      className="spotter-form"
+      autoComplete="off"
       onSubmit={(e) => {
         e.preventDefault()
         void handlePlan()
       }}
     >
-      <div>
-        <h2 className="text-lg font-bold text-neutral-900">Plan trip</h2>
-        <p className="mt-1 text-sm text-neutral-600">
-          Compare three truck routes with weather sampled at checkpoints.
-        </p>
-      </div>
+      {!compact && (
+        <div>
+          <h2 className="text-sm font-bold">Plan trip</h2>
+          <p className="text-xs opacity-80">Three truck routes · weather at each stop</p>
+        </div>
+      )}
 
       {err && (
-        <p className="rounded-xl bg-red-500/10 px-3 py-2 text-sm text-red-800" role="alert">
+        <p className="rounded-lg bg-red-500/20 px-2.5 py-1.5 text-xs" role="alert">
           {err}
         </p>
       )}
 
       <Field>
-        <FieldLabel className="mb-1.5 text-sm font-medium text-neutral-800">Origin</FieldLabel>
+        <FieldLabel className={fieldLabel}>Origin</FieldLabel>
         <div className="relative">
           <GlassInput
             className="w-full"
-            placeholder="e.g. Dallas, TX"
+            size="sm"
+            placeholder="Dallas, TX"
+            name="spotter-from"
+            autoComplete="nope"
+            autoCorrect="off"
+            spellCheck={false}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showOriginList}
             value={originInput}
             onValueChange={(v) => {
               setOriginInput(v)
@@ -178,7 +190,7 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded }: Prop
             }}
             onFocus={() => setShowOriginList(true)}
             onBlur={() => window.setTimeout(() => setShowOriginList(false), 150)}
-            start={<MapPin className="size-4 text-[#0d47a1]" aria-hidden />}
+            start={<MapPin className="size-3.5" aria-hidden />}
             aria-label="Origin"
           />
           {showOriginList && (
@@ -195,11 +207,19 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded }: Prop
       </Field>
 
       <Field>
-        <FieldLabel className="mb-1.5 text-sm font-medium text-neutral-800">Destination</FieldLabel>
+        <FieldLabel className={fieldLabel}>Destination</FieldLabel>
         <div className="relative">
           <GlassInput
             className="w-full"
-            placeholder="e.g. Houston, TX"
+            size="sm"
+            placeholder="Houston, TX"
+            name="spotter-to"
+            autoComplete="nope"
+            autoCorrect="off"
+            spellCheck={false}
+            role="combobox"
+            aria-autocomplete="list"
+            aria-expanded={showDestList}
             value={destInput}
             onValueChange={(v) => {
               setDestInput(v)
@@ -209,7 +229,7 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded }: Prop
             }}
             onFocus={() => setShowDestList(true)}
             onBlur={() => window.setTimeout(() => setShowDestList(false), 150)}
-            start={<Target className="size-4 text-[#ef6c00]" aria-hidden />}
+            start={<Target className="size-3.5" aria-hidden />}
             aria-label="Destination"
           />
           {showDestList && (
@@ -226,48 +246,49 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded }: Prop
       </Field>
 
       <Field>
-        <FieldLabel className="mb-2 text-sm font-medium text-neutral-800">Departure</FieldLabel>
+        <FieldLabel className={fieldLabel}>Departure</FieldLabel>
         <GlassDateReel
           aria-label="Departure date and time"
           value={departureIso}
           onValueChange={(v) => v && setDepartureIso(v)}
-          className="w-full"
+          className="spotter-date-reel w-full max-w-full"
           intro={false}
         />
       </Field>
 
       <RangeSlider
-        label="Load weight (lb)"
+        label="Load (lb)"
         value={loadWeightLb}
         onChange={setLoadWeightLb}
         min={0}
         max={80000}
         step={500}
         showValue
+        size="sm"
         color="#0d47a1"
-        lensScale={0.75}
+        lensScale={0.65}
       />
 
       <GlassSelect
-        label="Weather checkpoint interval"
+        label="Weather checks"
         className="w-full"
         value={intervalMi}
         onValueChange={(v) => v && setIntervalMi(v as '10' | '25' | '50')}
         options={[
-          { value: '10', label: 'Every 10 miles' },
-          { value: '25', label: 'Every 25 miles' },
-          { value: '50', label: 'Every 50 miles' },
+          { value: '10', label: 'Every 10 mi' },
+          { value: '25', label: 'Every 25 mi' },
+          { value: '50', label: 'Every 50 mi' },
         ]}
       />
 
       <GlassButton
         type="submit"
         material="tinted"
-        size="lg"
+        size="md"
         className="w-full bg-[#0d47a1] text-white"
         disabled={loading}
       >
-        {loading ? 'Planning…' : planSucceeded ? 'Re-plan route' : 'Plan safest route'}
+        {loading ? 'Planning…' : planSucceeded ? 'Re-plan' : 'Plan safest route'}
       </GlassButton>
     </form>
   )

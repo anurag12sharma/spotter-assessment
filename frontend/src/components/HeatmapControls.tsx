@@ -1,8 +1,6 @@
-import { GlassTabs } from '@/components/liquid-glass'
+import { GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
-import { Switch } from '@/components/liquid-glass/controls/Switch'
 import { Pause, Play } from 'lucide-react'
-import { useEffect, useRef } from 'react'
 
 export type HeatmapLayer = 'composite' | 'wind' | 'rain' | 'snow'
 
@@ -34,76 +32,48 @@ export function HeatmapControls({
   onPlayingChange,
   onLayerChange,
 }: Props) {
-  const onHourRef = useRef(onHourChange)
-  const hourRef = useRef(hour)
-  const maxRef = useRef(maxHour)
-  onHourRef.current = onHourChange
-  hourRef.current = hour
-  maxRef.current = maxHour
-
-  useEffect(() => {
-    if (!playing) return
-    const id = window.setInterval(() => {
-      const cap = maxRef.current
-      const next = hourRef.current >= cap ? 0 : hourRef.current + 1
-      onHourRef.current(next)
-    }, 450)
-    return () => window.clearInterval(id)
-  }, [playing, maxHour])
-
   return (
-    <div className="pointer-events-auto absolute right-4 bottom-4 left-4 z-30 lg:right-[calc(360px+2rem)] lg:left-[calc(380px+2rem)]">
-      <div className="rounded-2xl bg-white/90 p-4 shadow-xl backdrop-blur-md">
-        <div className="mb-2 flex flex-wrap items-center gap-2">
-          <span className="text-sm font-bold text-neutral-900">Timeline scrubber</span>
-          <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-xs font-semibold text-white">
-            +{hour}h
+    <div className="pointer-events-auto absolute right-3 bottom-3 left-3 z-30 lg:right-[calc(320px+1.5rem)] lg:left-[calc(320px+1.5rem)]">
+      <GlassCard live tint={0.82} className="rounded-2xl px-3 py-2.5 shadow-xl">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold">Timeline</span>
+          <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-[11px] font-semibold text-white">
+            +{hour.toFixed(1)}h
           </span>
-          {validAtLabel && (
-            <span className="text-xs text-neutral-600">{validAtLabel}</span>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            <Switch
-              label=""
-              checked={playing}
-              onChange={onPlayingChange}
-              size="sm"
-              aria-label={playing ? 'Pause timeline' : 'Play timeline'}
-            />
-            <button
-              type="button"
-              className="flex size-9 items-center justify-center rounded-full bg-neutral-900/5 text-neutral-800"
-              onClick={() => onPlayingChange(!playing)}
-              aria-label={playing ? 'Pause' : 'Play'}
-            >
-              {playing ? <Pause className="size-4" /> : <Play className="size-4" />}
-            </button>
-          </div>
+          {validAtLabel && <span className="text-[11px] opacity-80">{validAtLabel}</span>}
+          <button
+            type="button"
+            className="ml-auto flex size-8 items-center justify-center rounded-full bg-[#0d47a1] text-white shadow-md"
+            onClick={() => onPlayingChange(!playing)}
+            aria-label={playing ? 'Pause timeline' : 'Play timeline'}
+          >
+            {playing ? <Pause className="size-3.5" /> : <Play className="size-3.5 ml-0.5" />}
+          </button>
         </div>
-        <p className="mb-2 text-xs text-neutral-600">
-          Fast-forward departure time — truck marker and hazard field update together.
-        </p>
         <RangeSlider
           label="Hours from departure"
           value={hour}
           onChange={onHourChange}
           min={0}
           max={maxHour}
-          step={1}
+          step={0.05}
           showValue
+          size="sm"
           color="#0d47a1"
-          lensScale={0.7}
+          lensScale={0.65}
+          motionSmoothing={80}
+          className="max-w-none"
         />
         <GlassTabs
           aria-label="Weather layer"
-          className="mt-3 w-full"
+          className="mt-1.5 w-full"
           size="sm"
           value={layer}
           onValueChange={(v) => onLayerChange(v)}
           highlightClassName="bg-[#0d47a1] text-white"
           options={layerOptions.map((o) => ({ value: o.id, label: o.label }))}
         />
-      </div>
+      </GlassCard>
     </div>
   )
 }

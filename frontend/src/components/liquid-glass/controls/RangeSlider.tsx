@@ -1,7 +1,7 @@
 import { scrubTo } from '@ui-sdk/core/number'
 import { Field, FieldLabel } from '@ui-sdk/react/field'
 import { Slider, SliderThumb, SliderTrack } from '@ui-sdk/react/slider'
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 
 import { GlassCounter } from '../glass-counter'
 import { drawTrack, scaleOptics } from './glass/draw'
@@ -38,6 +38,7 @@ export type RangeSliderProps = {
   motionSmoothing?: number
   pressSpeed?: number
   pressBounce?: number
+  className?: string
 }
 
 // The hero slider's design units (params.ts / engine.ts).
@@ -74,9 +75,12 @@ export function RangeSlider({
   motionSmoothing = 30,
   pressSpeed = PRESS.omega,
   pressBounce = 1 - PRESS.zeta,
+  className = '',
 }: RangeSliderProps) {
   const [current, setCurrent] = useSyncedState(value, onChange)
   const [areaRef, { width: areaW }] = useElementSize<HTMLDivElement>()
+  const valueRef = useRef(value)
+  valueRef.current = value
 
   const unit = trackHeights[size] / TRACK
   const length = Math.max(areaW / unit, 1)
@@ -84,6 +88,13 @@ export function RangeSlider({
   const fraction = max > min ? saturate((current - min) / (max - min)) : 0
 
   const sim = useRef({ value: { x: fraction, v: 0 } as Spring, press: { x: 0, v: 0 } as Spring, stretch: 0, pressed: false })
+
+  useEffect(() => {
+    if (drag.current) return
+    const f = max > min ? saturate((value - min) / (max - min)) : 0
+    sim.current.value.x = f
+    sim.current.value.v = 0
+  }, [value, min, max])
   // One pointer at a time (a second finger changes nothing). `before`: the value the press found, put back if the browser takes the touch for a scroll before it has moved the thumb.
   const drag = useRef<{ id: number; startX: number; startFraction: number; before: number; moved: boolean } | null>(null)
   const scale = Math.min(1, Math.max(MIN_LENS, lensScale)) || 1
@@ -187,16 +198,20 @@ export function RangeSlider({
   }
 
   return (
-    <Field data-theme={theme} className="flex w-full max-w-md flex-col gap-2">
+    <Field data-theme={theme} className={`flex w-full max-w-md flex-col gap-2 ${className}`}>
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium">
-          <FieldLabel className="text-neutral-900 dark:text-white">{label}</FieldLabel>
-          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500" />}
+          <FieldLabel className="text-neutral-900 dark:text-white data-[glass-tone=dark]:text-white">{label}</FieldLabel>
+          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500 data-[glass-tone=dark]:text-slate-300" />}
         </div>
       )}
-      <Slider
+        <Slider
         value={current}
-        onValueChange={(next) => setCurrent(next as number)}
+        onValueChange={(next) => {
+          const n = next as number
+          if (!drag.current && Math.abs(n - valueRef.current) < (step || 1) * 0.51) return
+          setCurrent(n)
+        }}
         min={min}
         max={max}
         step={step}

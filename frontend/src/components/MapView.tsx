@@ -1,14 +1,15 @@
-import { MapPin, Truck } from 'lucide-react'
+import { MapPin } from 'lucide-react'
 import type { MapRef } from 'react-map-gl/maplibre'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Map, { Layer, Marker, NavigationControl, Popup, Source } from 'react-map-gl/maplibre'
 import { getMapStyle } from '../mapStyle'
 import type { Checkpoint, HeatmapData, Place, RouteOption } from '../types'
 import { riskColors } from '../theme'
-import { positionAlongRoute, simTimeMs } from '../utils/routePosition'
+import { checkpointVisual, positionAlongRoute, simTimeMs } from '../utils/routePosition'
 import { HeatmapControls, type HeatmapLayer } from './HeatmapControls'
 import { MapEmptyHint } from './MapEmptyHint'
 import { RiskLegend } from './RiskLegend'
+import { TruckMarker } from './TruckMarker'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
 interface Props {
@@ -141,9 +142,10 @@ export function MapView({
 }: Props) {
   const mapRef = useRef<MapRef>(null)
   const [popup, setPopup] = useState<Checkpoint | null>(null)
-  const [hour, setHour] = useState(0)
+  const [hourFloat, setHourFloat] = useState(0)
   const [playing, setPlaying] = useState(false)
   const [layer, setLayer] = useState<HeatmapLayer>('composite')
+  const hour = Math.round(hourFloat)
 
   const selected = routes.find((r) => r.id === selectedId) ?? routes[0]
 
@@ -153,14 +155,39 @@ export function MapView({
   }, [heatmap])
 
   useEffect(() => {
-    setHour(0)
+    setHourFloat(0)
     setPlaying(false)
     setPopup(null)
   }, [planToken])
 
   useEffect(() => {
-    if (hour > maxHour) setHour(maxHour)
-  }, [hour, maxHour])
+    if (hourFloat > maxHour) setHourFloat(maxHour)
+  }, [hourFloat, maxHour])
+
+  useEffect(() => {
+    if (!playing) return
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (reduced) {
+      const id = window.setInterval(() => {
+        setHourFloat((h) => (h >= maxHour ? 0 : h + 1))
+      }, 450)
+      return () => window.clearInterval(id)
+    }
+    let raf = 0
+    let last = performance.now()
+    const hoursPerSec = 2.2
+    const loop = (now: number) => {
+      const dt = Math.min(0.05, (now - last) / 1000)
+      last = now
+      setHourFloat((h) => {
+        const next = h + dt * hoursPerSec
+        return next >= maxHour ? 0 : next
+      })
+      raf = requestAnimationFrame(loop)
+    }
+    raf = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(raf)
+  }, [playing, maxHour])
 
   const heatSlice = useMemo(() => {
     if (!heatmap?.time_slices.length) return null
@@ -186,10 +213,10 @@ export function MapView({
 
   const truckPos = useMemo(() => {
     if (!selected) return null
-    return positionAlongRoute(selected, hour)
-  }, [selected, hour])
+    return positionAlongRoute(selected, hourFloat)
+  }, [selected, hourFloat])
 
-  const simMs = departureAt ? simTimeMs(departureAt, hour) : null
+  const simMs = departureAt ? simTimeMs(departureAt, hourFloat) : null
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
@@ -334,15 +361,13 @@ export function MapView({
 
         {truckPos && selected && (
           <Marker longitude={truckPos.lng} latitude={truckPos.lat} anchor="center">
-            <div className="grid size-10 place-items-center rounded-full border-[3px] border-white bg-[#0d47a1] text-white shadow-lg transition-transform duration-300">
-              <Truck className="size-5" aria-hidden />
-            </div>
+            <TruckMarker heading={truckPos.heading} playing={playing} />
           </Marker>
         )}
 
         {selected?.checkpoints.map((cp, idx) => {
           const cpMs = new Date(cp.eta).getTime()
-          const reached = simMs !== null && cpMs <= simMs
+          const vis = simMs !== null ? checkpointVisual(simMs, cpMs) : { opacity: 0.55, scale: 1, pulse: true }
           return (
             <Marker
               key={`${cp.lat}-${idx}`}
@@ -355,13 +380,16 @@ export function MapView({
               }}
             >
               <div
-                className="cursor-pointer rounded-full border-2 border-white transition-all duration-300 motion-reduce:transition-none"
+                className={`checkpoint-marker ${vis.pulse ? 'checkpoint-marker--pulse' : ''}`}
                 style={{
-                  width: reached ? 14 : 11,
-                  height: reached ? 14 : 11,
+                  width: 12,
+                  height: 12,
                   backgroundColor: riskColors[cp.risk] ?? riskColors.unknown,
-                  opacity: reached ? 1 : 0.55,
-                  boxShadow: reached ? '0 2px 6px rgba(0,0,0,0.2)' : undefined,
+                  opacity: vis.opacity,
+                  transform: `scale(${vis.scale})`,
+                  ['--cp-opacity-min' as string]: String(Math.max(0.28, vis.opacity - 0.18)),
+                  ['--cp-opacity-max' as string]: String(Math.min(1, vis.opacity + 0.18)),
+                  ['--cp-scale-min' as string]: String(vis.scale),
                 }}
               />
             </Marker>
@@ -409,12 +437,15 @@ export function MapView({
         <>
           <RiskLegend layer={layer} />
           <HeatmapControls
-            hour={hour}
+            hour={hourFloat}
             maxHour={maxHour}
             validAtLabel={validAtLabel}
             playing={playing}
             layer={layer}
-            onHourChange={setHour}
+            onHourChange={(h) => {
+              setPlaying(false)
+              setHourFloat(h)
+            }}
             onPlayingChange={setPlaying}
             onLayerChange={setLayer}
           />
