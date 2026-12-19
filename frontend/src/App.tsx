@@ -12,6 +12,7 @@ import { MapView } from '@/components/MapView'
 import { RouteCards } from '@/components/RouteCards'
 import { TripForm, type TripFormValues } from '@/components/TripForm'
 import type { PlanTripResponse } from '@/types'
+import { Agentation } from 'agentation'
 import { useMutation } from '@tanstack/react-query'
 import { useEffect, useState } from 'react'
 import './App.css'
@@ -168,6 +169,7 @@ function App() {
           </div>
         </GlassDialogContent>
       </GlassDialog>
+      {import.meta.env.DEV && <Agentation endpoint="http://localhost:4747" />}
     </>
   )
 }
