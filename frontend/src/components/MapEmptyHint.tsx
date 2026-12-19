@@ -10,7 +10,7 @@ export function MapEmptyHint() {
     >
       <p className="flex items-center gap-2 text-sm">
         <Map className="size-4 shrink-0" aria-hidden />
-        Plan a trip in the panel — your routes render on this map.
+        Plan a trip in the panel | Your routes render on this map.
       </p>
     </GlassCard>
   )

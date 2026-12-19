@@ -6,6 +6,7 @@ import { getMapStyle } from '../mapStyle'
 import type { Checkpoint, HeatmapData, Place, RouteOption } from '../types'
 import { riskColors } from '../theme'
 import { checkpointVisual, positionAlongRoute, simTimeMs } from '../utils/routePosition'
+import type { DecidingStop } from '../utils/tripInsights'
 import { HeatmapControls, type HeatmapLayer } from './HeatmapControls'
 import { MapEmptyHint } from './MapEmptyHint'
 import { RiskLegend } from './RiskLegend'
@@ -22,6 +23,59 @@ interface Props {
   departureAt: string | null
   planning: boolean
   planToken: string | null
+  decision: DecidingStop | null
+}
+
+function sameStop(a: { lat: number; lng: number; eta: string }, b: { lat: number; lng: number; eta: string }) {
+  return a.lat === b.lat && a.lng === b.lng && a.eta === b.eta
+}
+
+function frameCorridor(
+  map: {
+    fitBounds: (
+      bounds: [[number, number], [number, number]],
+      options: { padding: ReturnType<typeof overlayPadding>; duration: number; maxZoom: number },
+    ) => void
+    getZoom: () => number
+    easeTo: (options: { zoom: number; duration: number }) => void
+    jumpTo: (options: { zoom: number }) => void
+    getContainer: () => HTMLElement
+  },
+  bbox: [number, number, number, number],
+  duration: number,
+) {
+  map.fitBounds(
+    [
+      [bbox[0], bbox[1]],
+      [bbox[2], bbox[3]],
+    ],
+    { padding: overlayPadding(map.getContainer()), duration: 0, maxZoom: 8 },
+  )
+  const zoom = map.getZoom() - 1
+  if (duration > 0) map.easeTo({ zoom, duration })
+  else map.jumpTo({ zoom })
+}
+
+function overlayPadding(mapEl: HTMLElement) {
+  const shell = mapEl.closest('.spotter-shell')
+  if (!shell) return { top: 80, bottom: 200, left: 48, right: 48 }
+  const read = (name: string) => {
+    const raw = getComputedStyle(shell).getPropertyValue(name).trim()
+    if (!raw) return 0
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;visibility:hidden;height:0;pointer-events:none'
+    probe.style.width = raw
+    shell.appendChild(probe)
+    const px = probe.getBoundingClientRect().width
+    probe.remove()
+    return Number.isFinite(px) ? px : 0
+  }
+  return {
+    top: read('--spotter-header-inset') + 16,
+    bottom: read('--spotter-footer-inset') + 16,
+    left: read('--spotter-map-inset-left') + 12,
+    right: read('--spotter-map-inset-right') + 16,
+  }
 }
 
 function nearestCheckpointRisk(
@@ -139,6 +193,7 @@ export function MapView({
   departureAt,
   planning,
   planToken,
+  decision,
 }: Props) {
   const mapRef = useRef<MapRef>(null)
   const [popup, setPopup] = useState<Checkpoint | null>(null)
@@ -209,8 +264,6 @@ export function MapView({
     }
   }, [heatSlice, layer])
 
-  const heatSourceKey = `corridor-heat-${hour}-${layer}-${heatSlice?.valid_at ?? ''}`
-
   const truckPos = useMemo(() => {
     if (!selected) return null
     return positionAlongRoute(selected, hourFloat)
@@ -229,7 +282,7 @@ export function MapView({
     }
     if (map.isStyleLoaded()) apply()
     else map.once('idle', apply)
-  }, [heatGeo, heatSourceKey])
+  }, [heatGeo])
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
@@ -242,13 +295,7 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current?.getMap()
     if (!map || !bbox) return
-    map.fitBounds(
-      [
-        [bbox[0], bbox[1]],
-        [bbox[2], bbox[3]],
-      ],
-      { padding: 48, duration: 800, maxZoom: 9 },
-    )
+    frameCorridor(map, bbox, 800)
   }, [bbox, routes.length])
 
   const handleMapLoad = () => {
@@ -256,13 +303,7 @@ export function MapView({
     if (!map) return
     map.resize()
     if (bbox) {
-      map.fitBounds(
-        [
-          [bbox[0], bbox[1]],
-          [bbox[2], bbox[3]],
-        ],
-        { padding: 48, duration: 0, maxZoom: 9 },
-      )
+      frameCorridor(map, bbox, 0)
     }
   }
 
@@ -309,7 +350,7 @@ export function MapView({
         })}
 
         {heatGeo && routes.length > 0 && (
-          <Source key={heatSourceKey} id="corridor-heat" type="geojson" data={heatGeo}>
+          <Source id="corridor-heat" type="geojson" data={heatGeo}>
             <Layer
               id="corridor-heat-layer"
               type="heatmap"
@@ -368,6 +409,7 @@ export function MapView({
         {selected?.checkpoints.map((cp, idx) => {
           const cpMs = new Date(cp.eta).getTime()
           const vis = simMs !== null ? checkpointVisual(simMs, cpMs) : { opacity: 0.55, scale: 1, pulse: true }
+          const decided = decision != null && sameStop(cp, decision.checkpoint)
           return (
             <Marker
               key={`${cp.lat}-${idx}`}
@@ -379,22 +421,49 @@ export function MapView({
                 setPopup(cp)
               }}
             >
-              <div
-                className={`checkpoint-marker ${vis.pulse ? 'checkpoint-marker--pulse' : ''}`}
-                style={{
-                  width: 12,
-                  height: 12,
-                  backgroundColor: riskColors[cp.risk] ?? riskColors.unknown,
-                  opacity: vis.opacity,
-                  transform: `scale(${vis.scale})`,
-                  ['--cp-opacity-min' as string]: String(Math.max(0.28, vis.opacity - 0.18)),
-                  ['--cp-opacity-max' as string]: String(Math.min(1, vis.opacity + 0.18)),
-                  ['--cp-scale-min' as string]: String(vis.scale),
-                }}
-              />
+              <div className="relative">
+                {decided && (
+                  <span className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0d47a1] px-2 py-0.5 text-[10px] font-semibold text-white shadow-md">
+                    {decision.label}
+                  </span>
+                )}
+                <div
+                  className={`checkpoint-marker ${vis.pulse && !decided ? 'checkpoint-marker--pulse' : ''}`}
+                  style={{
+                    width: 12,
+                    height: 12,
+                    backgroundColor: riskColors[cp.risk] ?? riskColors.unknown,
+                    opacity: decided ? 1 : vis.opacity,
+                    transform: `scale(${decided ? 1 : vis.scale})`,
+                    ['--cp-opacity-min' as string]: String(Math.max(0.28, vis.opacity - 0.18)),
+                    ['--cp-opacity-max' as string]: String(Math.min(1, vis.opacity + 0.18)),
+                    ['--cp-scale-min' as string]: String(vis.scale),
+                  }}
+                />
+              </div>
             </Marker>
           )
         })}
+
+        {decision &&
+          selected &&
+          !selected.checkpoints.some((cp) => sameStop(cp, decision.checkpoint)) && (
+            <Marker longitude={decision.checkpoint.lng} latitude={decision.checkpoint.lat} anchor="center">
+              <div className="relative">
+                <span className="absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 whitespace-nowrap rounded-full bg-[#0d47a1] px-2 py-0.5 text-[10px] font-semibold text-white shadow-md">
+                  {decision.label}
+                </span>
+                <div
+                  className="checkpoint-marker"
+                  style={{
+                    width: 12,
+                    height: 12,
+                    backgroundColor: riskColors[decision.checkpoint.risk] ?? riskColors.unknown,
+                  }}
+                />
+              </div>
+            </Marker>
+          )}
 
         {popup && (
           <Popup
@@ -439,6 +508,7 @@ export function MapView({
           <HeatmapControls
             hour={hourFloat}
             maxHour={maxHour}
+            driveHours={selected ? selected.duration_seconds / 3600 : 0}
             validAtLabel={validAtLabel}
             playing={playing}
             layer={layer}

@@ -9,6 +9,7 @@ import { MapView } from '@/components/MapView'
 import { RouteCards } from '@/components/RouteCards'
 import { TripForm, type TripFormValues } from '@/components/TripForm'
 import type { PlanTripResponse } from '@/types'
+import { decidingStop } from '@/utils/tripInsights'
 import { Agentation } from 'agentation'
 import { useMutation } from '@tanstack/react-query'
 import { useCallback, useEffect, useState } from 'react'
@@ -162,6 +163,7 @@ function App() {
                 : null
             }
             planning={mutation.isPending}
+            decision={result ? decidingStop(result) : null}
           />
         }
       />

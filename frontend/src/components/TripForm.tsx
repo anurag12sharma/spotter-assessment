@@ -169,8 +169,8 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
       />
       {!compact && (
         <div>
-          <h2 className="text-sm font-bold">Plan trip</h2>
-          <p className="text-xs opacity-80">Three truck routes · weather at each stop</p>
+          <h2 className="text-sm font-bold">Plan Trip</h2>
+          {/* <p className="text-xs opacity-80">Three truck routes · weather at each stop</p> */}
         </div>
       )}
 
