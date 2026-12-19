@@ -29,7 +29,7 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu }
         </GlassCard>
       </header>
 
-      <div className="pointer-events-none absolute top-1/2 left-3 z-20 hidden -translate-y-1/2 lg:block">
+      <div className="pointer-events-none absolute top-1/2 left-10 z-20 hidden -translate-y-1/2 lg:block">
         <GlassCard
           live
           tint={0.82}

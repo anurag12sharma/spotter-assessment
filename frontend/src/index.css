@@ -145,17 +145,56 @@ body {
 }
 
 .spotter-date-reel,
-.spotter-date-reel > .relative {
+.spotter-date-reel > .relative,
+.spotter-date-reel [role='group'] {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   width: 100%;
   max-width: 100%;
+  min-width: 0;
+  position: relative;
   transform: translateZ(0);
   transform-style: flat;
 }
 
 .spotter-date-reel [data-reel] {
-  min-width: 0;
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 1.75rem;
   overflow: hidden;
-  contain: paint;
+  contain: layout style;
+}
+
+.spotter-date-reel [data-reel='year'] {
+  flex: 1.35 1 0%;
+  min-width: 3.25rem;
+}
+
+.spotter-date-reel [data-reel='month'] {
+  flex: 1.15 1 0%;
+  min-width: 2.65rem;
+}
+
+.spotter-date-reel [data-reel='dayPeriod'] {
+  flex: 0.85 1 0%;
+  min-width: 2.35rem;
+}
+
+/* Segment inputs stay invisible; global ink rules must not paint them over the reel lens. */
+[data-glass-tone='dark'] .spotter-date-reel [role='spinbutton'],
+[data-glass-tone='light'] .spotter-date-reel [role='spinbutton'],
+.spotter-date-reel [role='spinbutton'] {
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  caret-color: transparent !important;
+}
+
+[data-glass-tone='dark'] .spotter-date-reel [role='spinbutton']::placeholder,
+[data-glass-tone='light'] .spotter-date-reel [role='spinbutton']::placeholder,
+.spotter-date-reel [role='spinbutton']::placeholder {
+  color: transparent !important;
+  opacity: 0 !important;
 }
 
 [data-reel-window] {

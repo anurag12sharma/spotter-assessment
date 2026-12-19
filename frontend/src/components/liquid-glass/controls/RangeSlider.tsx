@@ -26,6 +26,8 @@ export type RangeSliderProps = {
   startIcon?: IconName | 'none'
   endIcon?: IconName | 'none'
   showValue?: boolean
+  /** When true, the value beside the label is a number field instead of the rolling counter. */
+  editableValue?: boolean
   /** At rest: 1 (default) = a flat white pill, 0 = clear glass. Held, it is always clear glass. */
   restFrost?: number
   /** Size of the lens while held: 1 (default) is the full lens, down to 0.57, where it is no taller than the thumb at rest. Its optics shrink with it. */
@@ -65,6 +67,7 @@ export function RangeSlider({
   startIcon = 'none',
   endIcon = 'none',
   showValue = true,
+  editableValue = false,
   restFrost = 1,
   lensScale = 1,
   refraction = 37,
@@ -202,7 +205,27 @@ export function RangeSlider({
       {(label || showValue) && (
         <div className="flex items-center justify-between px-1 text-[13px] font-medium">
           <FieldLabel className="text-neutral-900 dark:text-white data-[glass-tone=dark]:text-white">{label}</FieldLabel>
-          {showValue && <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500 data-[glass-tone=dark]:text-slate-300" />}
+          {showValue &&
+            (editableValue ? (
+              <label className="flex items-center gap-1 rounded-full border border-black/10 bg-white/50 px-2.5 py-0.5 text-[13px] tabular-nums dark:border-white/15 dark:bg-white/10">
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="off"
+                  value={current.toLocaleString()}
+                  onChange={(e) => {
+                    const raw = e.target.value.replace(/,/g, '').trim()
+                    if (raw === '') return
+                    const n = Number(raw)
+                    if (Number.isFinite(n)) setCurrent(scrubTo(n, { min, max, step }).value)
+                  }}
+                  className="w-[4.25rem] border-0 bg-transparent p-0 text-right font-medium text-neutral-900 outline-none dark:text-white data-[glass-tone=dark]:text-white [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                />
+                <span className="text-neutral-500 data-[glass-tone=dark]:text-slate-400">lb</span>
+              </label>
+            ) : (
+              <GlassCounter value={current} format={{ maximumFractionDigits: 20 }} follow className="text-neutral-500 data-[glass-tone=dark]:text-slate-300" />
+            ))}
         </div>
       )}
         <Slider

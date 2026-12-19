@@ -321,7 +321,8 @@ class Reels {
       const transform = visible
         ? `translateY(${(R * Math.sin(theta)).toFixed(2)}px) scale(${p.toFixed(4)}, ${(p * cos).toFixed(4)})`
         : 'scale(0)'
-      const opacity = visible ? Math.pow(cos, fade).toFixed(3) : '0'
+      // Center row is drawn sharp on the lens only; painting it on the drum too doubled every value.
+      const opacity = visible && k !== 0 ? Math.pow(cos, fade).toFixed(3) : '0'
       const node = reel.drum[slot]
       if (node) {
         if (reel.shown[slot] !== text) {
@@ -460,7 +461,7 @@ export function GlassDateReel({
     hourCycle,
     locale: names,
     controller: ctl,
-    className: 'relative isolate flex w-full min-w-0',
+    className: 'relative isolate flex w-full min-w-0 gap-0.5',
     ...rest,
   }
 
@@ -776,8 +777,18 @@ function ReelColumn({
   }
 
   const labels = useMemo(() => Array.from({ length: Math.min(spec.count, 400) }, (_, i) => spec.label(spec.min + i * spec.step)), [spec])
+  const widestLabel = useMemo(() => labels.reduce((a, b) => (a.length >= b.length ? a : b), ''), [labels])
   const item = 'absolute inset-x-0 top-1/2 text-center whitespace-nowrap will-change-transform'
   const itemStyle: CSSProperties = { height: DATE_REEL.row, marginTop: -DATE_REEL.row / 2, lineHeight: `${DATE_REEL.row}px`, opacity: 0 }
+  const reelMinWidth: Partial<Record<DateInputSegmentData['type'], string>> = {
+    year: '3.25rem',
+    month: '2.75rem',
+    day: '1.85rem',
+    hour: '1.85rem',
+    minute: '1.85rem',
+    second: '1.85rem',
+    dayPeriod: '2.35rem',
+  }
 
   return (
     <div
@@ -788,16 +799,12 @@ function ReelColumn({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onKeyDownCapture={onKeyDownCapture}
-      className="relative min-w-0 flex-1 cursor-grab touch-none overflow-hidden px-0.5 text-[13px] tabular-nums in-data-dragging:cursor-grabbing in-data-disabled:cursor-default in-data-disabled:opacity-50"
-      style={{ height, '--reel-i': order, contain: 'paint', transformStyle: 'flat' } as CSSProperties}
+      className="relative min-w-0 flex-1 cursor-grab touch-none overflow-hidden px-1 text-[13px] tabular-nums in-data-dragging:cursor-grabbing in-data-disabled:cursor-default in-data-disabled:opacity-50"
+      style={{ height, minWidth: reelMinWidth[segment.type] ?? '1.85rem', '--reel-i': order, contain: 'paint', transformStyle: 'flat' } as CSSProperties}
     >
-      {/* As wide as its widest entry. */}
-      <span aria-hidden className="invisible grid font-medium" style={{ height: DATE_REEL.row, lineHeight: `${DATE_REEL.row}px`, marginTop: height / 2 - DATE_REEL.row / 2 }}>
-        {labels.map((l, i) => (
-          <span key={i} className="col-start-1 row-start-1 whitespace-nowrap">
-            {l}
-          </span>
-        ))}
+      {/* As wide as its widest entry; h-0 so it does not stack with the band and lens. */}
+      <span aria-hidden className="invisible block h-0 overflow-hidden font-medium whitespace-nowrap">
+        {widestLabel}
       </span>
       {/* The drum: every row, faint, under the band. */}
       <span

@@ -154,6 +154,14 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
         void handlePlan()
       }}
     >
+      <input
+        type="text"
+        name="spotter_honeypot"
+        autoComplete="off"
+        tabIndex={-1}
+        aria-hidden
+        className="pointer-events-none absolute h-0 w-0 opacity-0"
+      />
       {!compact && (
         <div>
           <h2 className="text-sm font-bold">Plan trip</h2>
@@ -173,9 +181,13 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
           <GlassInput
             className="w-full"
             size="sm"
+            clearable={false}
             placeholder="Dallas, TX"
             name="spotter-from"
-            autoComplete="nope"
+            autoComplete="off"
+            type="search"
+            data-lpignore="true"
+            data-1p-ignore
             autoCorrect="off"
             spellCheck={false}
             role="combobox"
@@ -212,9 +224,13 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
           <GlassInput
             className="w-full"
             size="sm"
+            clearable={false}
             placeholder="Houston, TX"
             name="spotter-to"
-            autoComplete="nope"
+            autoComplete="off"
+            type="search"
+            data-lpignore="true"
+            data-1p-ignore
             autoCorrect="off"
             spellCheck={false}
             role="combobox"
@@ -264,6 +280,7 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
         max={80000}
         step={500}
         showValue
+        editableValue
         size="sm"
         color="#0d47a1"
         lensScale={0.65}

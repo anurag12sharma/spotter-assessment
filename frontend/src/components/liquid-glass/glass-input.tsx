@@ -146,6 +146,7 @@ export function GlassInput({
   onValueChange,
   disabled,
   readOnly,
+  autoComplete = 'off',
   ...rest
 }: GlassInputProps) {
   const s = sizes[size]
@@ -220,6 +221,7 @@ export function GlassInput({
         defaultValue={defaultValue}
         disabled={disabled}
         readOnly={readOnly}
+        autoComplete={autoComplete}
         onValueChange={(next, details) => {
           onValueChange?.(next, details)
           queueMicrotask(() => setTyped(field.getValue() !== ''))
