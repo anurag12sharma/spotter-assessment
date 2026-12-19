@@ -6,6 +6,7 @@ import { Info } from 'lucide-react'
 interface Props {
   plan: PlanTripResponse
   recommended: RouteOption
+  triggerClassName?: string
 }
 
 function formatCriterionValue(key: string, value: number | null | undefined): string {
@@ -239,13 +240,17 @@ function ExplanationBody({ recommended, explanation }: { recommended: RouteOptio
   )
 }
 
-export function RouteExplanationDialog({ plan, recommended }: Props) {
+export function RouteExplanationDialog({ plan, recommended, triggerClassName }: Props) {
   const explanation = plan.recommendation_explanation
   if (!explanation) return null
 
   return (
     <GlassDialog>
-      <GlassDialogTrigger className="w-full" size="sm" icon={<Info className="size-3.5" aria-hidden />}>
+      <GlassDialogTrigger
+        className={triggerClassName ?? 'w-full justify-center'}
+        size="sm"
+        icon={<Info className="size-3.5" aria-hidden />}
+      >
         How we chose this route
       </GlassDialogTrigger>
       <GlassDialogContent className="w-[min(94vw,46rem)] max-w-none" tint={0.75}>

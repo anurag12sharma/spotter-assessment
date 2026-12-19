@@ -40,6 +40,7 @@ body {
   --spotter-plan-edge: 2.5rem;
   --spotter-plan-w: min(320px, calc(50vw - 1.5rem));
   --spotter-routes-w: min(420px, calc(50vw - 1.5rem));
+  --spotter-routes-bottom: var(--spotter-edge);
   --spotter-map-inset-left: var(--spotter-edge);
   --spotter-map-inset-right: var(--spotter-edge);
 }

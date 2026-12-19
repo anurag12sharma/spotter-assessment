@@ -56,7 +56,7 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
       </div>
 
       {routesPanel && (
-        <div className="pointer-events-none absolute top-[calc(var(--spotter-header-inset)+0.5rem)] right-3 bottom-[calc(var(--spotter-footer-inset)+0.5rem)] z-20 hidden max-h-none lg:block">
+        <div className="pointer-events-none absolute top-[calc(var(--spotter-header-inset)+0.5rem)] right-3 bottom-[calc(var(--spotter-routes-bottom)+0.25rem)] z-20 hidden max-h-none lg:block">
           <GlassCard
             live
             tint={0.82}

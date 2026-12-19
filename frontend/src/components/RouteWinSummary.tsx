@@ -1,3 +1,4 @@
+import { RouteDurationCompare } from '@/components/routeCompareUi'
 import type { DecisiveFactor, RecommendationExplanation, RouteOption } from '@/types'
 import { Cloud, Clock, Gauge, MapPinOff, ShieldAlert, TrendingDown } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
@@ -38,13 +39,6 @@ const CRITERION_META: Record<
   },
 }
 
-function formatMinutes(totalSeconds: number): string {
-  const m = Math.round(totalSeconds / 60)
-  const h = Math.floor(m / 60)
-  const rem = m % 60
-  return h > 0 ? `${h}h ${rem}m` : `${rem} min`
-}
-
 function formatDelta(key: string, winner: number, runner: number): string | null {
   const delta = runner - winner
   if (key === 'travel_time_seconds') {
@@ -57,29 +51,6 @@ function formatDelta(key: string, winner: number, runner: number): string | null
     return `${delta.toFixed(2)} pts lower`
   }
   return `${delta.toFixed(1)} ${key.includes('_mi') ? 'mi' : ''} less`.trim()
-}
-
-function TimeCompare({ decisive }: { decisive: DecisiveFactor }) {
-  const w = decisive.winner_value
-  const r = decisive.runner_up_value
-
-  return (
-    <div className="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-2 pt-1">
-      <div className="rounded-xl border border-emerald-400/35 bg-emerald-500/20 px-2 py-2.5 text-center">
-        <p className="text-[10px] font-semibold tracking-wide uppercase opacity-80">
-          Route {decisive.winner_route_id}
-        </p>
-        <p className="mt-1 text-lg font-bold tabular-nums leading-none">{formatMinutes(w)}</p>
-      </div>
-      <span className="px-0.5 text-[10px] font-bold uppercase tracking-wider opacity-50">vs</span>
-      <div className="rounded-xl border border-current/10 bg-black/15 px-2 py-2.5 text-center">
-        <p className="text-[10px] font-semibold tracking-wide uppercase opacity-75">
-          Route {decisive.runner_up_route_id}
-        </p>
-        <p className="mt-1 text-lg font-bold tabular-nums leading-none opacity-90">{formatMinutes(r)}</p>
-      </div>
-    </div>
-  )
 }
 
 function MetricCompare({ decisive }: { decisive: DecisiveFactor }) {
@@ -123,7 +94,21 @@ function MetricCompare({ decisive }: { decisive: DecisiveFactor }) {
 function CompareStrip({ decisive }: { decisive: DecisiveFactor }) {
   const meta = CRITERION_META[decisive.criterion_key]
   if (meta?.unit === 'time') {
-    return <TimeCompare decisive={decisive} />
+    return (
+      <RouteDurationCompare
+        className="pt-1"
+        left={{
+          id: decisive.winner_route_id,
+          durationSeconds: decisive.winner_value,
+          emphasis: 'winner',
+        }}
+        right={{
+          id: decisive.runner_up_route_id,
+          durationSeconds: decisive.runner_up_value,
+          emphasis: 'neutral',
+        }}
+      />
+    )
   }
   return <MetricCompare decisive={decisive} />
 }
