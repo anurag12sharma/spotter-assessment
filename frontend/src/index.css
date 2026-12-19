@@ -371,3 +371,137 @@ body {
 .truck-3d--sm {
   --truck-scale: 0.82;
 }
+
+/* First-run demo. Delays stagger a step's pieces; reduced motion shows the finished frame. */
+@keyframes tour-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tour-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes tour-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes tour-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes tour-stop-pulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  12%,
+  28% {
+    transform: scale(1.45);
+  }
+}
+
+@keyframes tour-clock {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  18%,
+  32% {
+    background-color: rgba(13, 71, 161, 0.12);
+  }
+}
+
+.tour-card {
+  animation: tour-card-in 0.48s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tour-rise {
+  animation: tour-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tour-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tour-draw 1.15s cubic-bezier(0.2, 0.8, 0.2, 1) forwards;
+}
+
+.tour-bar {
+  transform-origin: left center;
+  animation: tour-grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.tour-stop {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: tour-stop-pulse 6s ease-in-out infinite;
+}
+
+.tour-truck-still {
+  display: none;
+}
+
+.tour-clock {
+  animation: tour-clock 6s ease-in-out infinite;
+}
+
+/* After the animation shorthands, so a stagger delay is not reset. */
+.tour-d1 { animation-delay: 70ms; }
+.tour-d2 { animation-delay: 150ms; }
+.tour-d3 { animation-delay: 230ms; }
+.tour-d4 { animation-delay: 310ms; }
+.tour-d5 { animation-delay: 390ms; }
+.tour-d6 { animation-delay: 470ms; }
+.tour-d7 { animation-delay: 550ms; }
+.tour-d8 { animation-delay: 630ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-card,
+  .tour-rise,
+  .tour-draw,
+  .tour-bar,
+  .tour-stop,
+  .tour-clock {
+    animation: none !important;
+  }
+
+  .tour-draw {
+    stroke-dashoffset: 0;
+  }
+
+  .tour-bar,
+  .tour-stop {
+    transform: none;
+  }
+
+  .tour-drive {
+    display: none;
+  }
+
+  .tour-truck-still {
+    display: inline;
+  }
+}

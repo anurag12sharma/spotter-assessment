@@ -8,13 +8,14 @@ import {
   GlassDialogTitle,
 } from '@/components/liquid-glass/glass-dialog'
 import { GlassToaster, createToaster } from '@/components/liquid-glass/glass-toast'
+import { DemoTour, hasSeenTour, markTourSeen } from '@/components/DemoTour'
 import { MapView } from '@/components/MapView'
 import { RouteCards } from '@/components/RouteCards'
 import { TripForm, type TripFormValues } from '@/components/TripForm'
 import type { PlanTripResponse } from '@/types'
 import { Agentation } from 'agentation'
 import { useMutation } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import './App.css'
 
 export const spotterToaster = createToaster()
@@ -24,6 +25,13 @@ function App() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [elapsed, setElapsed] = useState(0)
   const [planSucceeded, setPlanSucceeded] = useState(false)
+  const [tourOpen, setTourOpen] = useState(() => !hasSeenTour())
+  const [tourReplay, setTourReplay] = useState(0)
+
+  const dismissTour = useCallback(() => {
+    markTourSeen()
+    setTourOpen(false)
+  }, [])
 
   const mutation = useMutation({
     mutationFn: planTrip,
@@ -45,6 +53,19 @@ function App() {
       })
     },
   })
+
+  useEffect(() => {
+    if (mutation.isPending) {
+      setTourOpen(false)
+      return
+    }
+    if (!hasSeenTour()) setTourOpen(true)
+  }, [mutation.isPending])
+
+  useEffect(() => {
+    if (tourReplay === 0) return
+    setTourOpen(true)
+  }, [tourReplay])
 
   useEffect(() => {
     if (!mutation.isPending) {
@@ -117,6 +138,9 @@ function App() {
       <AppShell
         topSummary={topSummary}
         mobileMenu={mobileMenu}
+        onShowTour={() => {
+          if (!mutation.isPending) setTourReplay((count) => count + 1)
+        }}
         planPanel={
           <TripForm
             loading={mutation.isPending}
@@ -171,6 +195,7 @@ function App() {
           </div>
         </GlassDialogContent>
       </GlassDialog>
+      <DemoTour open={tourOpen && !mutation.isPending} onDismiss={dismissTour} />
       {import.meta.env.DEV && <Agentation endpoint="http://localhost:4747" />}
     </>
   )

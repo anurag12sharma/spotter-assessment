@@ -8,9 +8,10 @@ interface Props {
   routesPanel: ReactNode | null
   topSummary?: ReactNode
   mobileMenu?: ReactNode
+  onShowTour?: () => void
 }
 
-export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu }: Props) {
+export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, onShowTour }: Props) {
   return (
     <div className="relative h-full w-full overflow-hidden bg-[#0a1628]">
       <div className="absolute inset-0 z-0">{map}</div>
@@ -25,6 +26,15 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu }
           <div className="min-w-0 flex-1">
             <h1 className="truncate text-sm font-bold sm:text-base">Spotter Weather Routing</h1>
           </div>
+          {onShowTour && (
+            <button
+              type="button"
+              onClick={onShowTour}
+              className="shrink-0 rounded-full px-2 py-1 text-[11px] font-semibold hover:bg-black/5"
+            >
+              How it works
+            </button>
+          )}
           {topSummary}
         </GlassCard>
       </header>
