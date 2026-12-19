@@ -1,4 +1,5 @@
 import { RouteExplanationDialog } from '@/components/RouteExplanationDialog'
+import { RouteWinSummary } from '@/components/RouteWinSummary'
 import { GlassTabs } from '@/components/liquid-glass'
 import type { PlanTripResponse, RouteOption } from '@/types'
 import {
@@ -52,7 +53,11 @@ export function RouteCards({
           <p className="text-sm opacity-90">
             {recommended.distance_mi} mi · Arrive {arrivalLabel(departureAt, recommended.duration_seconds)}
           </p>
-          <p className="mt-1.5 text-sm leading-snug opacity-90">{reason}</p>
+          <RouteWinSummary
+            explanation={plan.recommendation_explanation}
+            recommended={recommended}
+            fallbackReason={reason}
+          />
           <div className="mt-2.5">
             <RouteExplanationDialog plan={plan} recommended={recommended} />
           </div>

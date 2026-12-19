@@ -75,5 +75,11 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
 }
 
 export function HudChip({ label }: { label: string }) {
-  return <GlassBadge className="hidden shrink-0 sm:inline">{label}</GlassBadge>
+  return (
+    <span title={label} className="hidden min-w-0 sm:inline">
+      <GlassBadge className="h-7 w-auto min-w-[2.5rem] max-w-[min(8rem,34vw)] shrink-0 px-3">
+        {label}
+      </GlassBadge>
+    </span>
+  )
 }
