@@ -25,11 +25,11 @@ function formatSpan(hours: number): string {
   return `${h}h ${m}m`
 }
 
-const layerOptions: { id: HeatmapLayer; label: string }[] = [
-  { id: 'composite', label: 'Hazard' },
-  { id: 'wind', label: 'Wind' },
-  { id: 'rain', label: 'Rain' },
-  { id: 'snow', label: 'Snow' },
+const layerOptions: { id: HeatmapLayer; label: string; hint: string }[] = [
+  { id: 'composite', label: 'Hazard', hint: 'Combined wind, rain, and snow' },
+  { id: 'wind', label: 'Wind', hint: 'Wind only' },
+  { id: 'rain', label: 'Rain', hint: 'Rain only' },
+  { id: 'snow', label: 'Snow', hint: 'Snow only' },
 ]
 
 export function HeatmapControls({
@@ -116,15 +116,18 @@ export function HeatmapControls({
           motionSmoothing={80}
           className="max-w-none"
         />
-        <GlassTabs
-          aria-label="Weather layer"
-          className="mt-1.5 w-full"
-          size="sm"
-          value={layer}
-          onValueChange={(v) => onLayerChange(v)}
-          highlightClassName="bg-[#0d47a1] text-white"
-          options={layerOptions.map((o) => ({ value: o.id, label: o.label }))}
-        />
+        <div className="mt-1.5">
+          <p className="mb-1 text-center text-[11px] font-semibold">Colors on the map</p>
+          <GlassTabs
+            aria-label="Which weather colors the map"
+            className="w-full [&_button]:min-w-0 [&_button]:flex-1"
+            size="sm"
+            value={layer}
+            onValueChange={(v) => onLayerChange(v)}
+            highlightClassName="bg-[#0d47a1] text-white"
+            options={layerOptions.map((o) => ({ value: o.id, label: o.label, 'aria-label': o.hint }))}
+          />
+        </div>
       </GlassCard>
     </div>
   )

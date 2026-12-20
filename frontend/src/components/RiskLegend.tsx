@@ -32,6 +32,7 @@ export function RiskLegend({ layer }: Props) {
         ))}
         <span className="ml-1 text-[10px] opacity-70">low → high</span>
       </div>
+      <p className="mt-1 text-[10px] leading-snug opacity-70">Dots follow the route you are viewing.</p>
     </GlassCard>
   )
 }

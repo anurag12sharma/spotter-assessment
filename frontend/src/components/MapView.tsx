@@ -116,6 +116,38 @@ function routeColoredByRisk(route: RouteOption) {
   return { type: 'FeatureCollection' as const, features }
 }
 
+/** Weather cells are rounded to 0.1°, so a point on the road can sit up to ~0.07° away. Samples drawn beside the road are farther than that. */
+const ON_ROUTE_DEG = 0.07
+
+function dist2ToSegment(lat: number, lng: number, a: [number, number], b: [number, number]) {
+  const abLat = b[0] - a[0]
+  const abLng = b[1] - a[1]
+  const len2 = abLat * abLat + abLng * abLng
+  if (len2 === 0) {
+    const dLat = lat - a[0]
+    const dLng = lng - a[1]
+    return dLat * dLat + dLng * dLng
+  }
+  const t = Math.min(1, Math.max(0, ((lat - a[0]) * abLat + (lng - a[1]) * abLng) / len2))
+  const dLat = lat - (a[0] + t * abLat)
+  const dLng = lng - (a[1] + t * abLng)
+  return dLat * dLat + dLng * dLng
+}
+
+function onSelectedRoute(lat: number, lng: number, line: [number, number][]) {
+  if (!line.length) return false
+  const max2 = ON_ROUTE_DEG * ON_ROUTE_DEG
+  if (line.length === 1) {
+    const dLat = lat - line[0][0]
+    const dLng = lng - line[0][1]
+    return dLat * dLat + dLng * dLng <= max2
+  }
+  for (let i = 0; i < line.length - 1; i++) {
+    if (dist2ToSegment(lat, lng, line[i], line[i + 1]) <= max2) return true
+  }
+  return false
+}
+
 function heatWeight(
   p: { weight: number; wind?: number; rain?: number; snow?: number },
   layer: HeatmapLayer,
@@ -264,6 +296,19 @@ export function MapView({
     }
   }, [heatSlice, layer])
 
+  const routeDots = useMemo(() => {
+    if (!heatSlice?.points.length || !selected) return null
+    const features = heatSlice.points
+      .filter((p) => onSelectedRoute(p.lat, p.lng, selected.polyline))
+      .map((p) => ({
+        type: 'Feature' as const,
+        properties: { weight: heatWeight(p, layer) },
+        geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
+      }))
+    if (!features.length) return null
+    return { type: 'FeatureCollection' as const, features }
+  }, [heatSlice, layer, selected])
+
   const truckPos = useMemo(() => {
     if (!selected) return null
     return positionAlongRoute(selected, hourFloat)
@@ -283,6 +328,19 @@ export function MapView({
     if (map.isStyleLoaded()) apply()
     else map.once('idle', apply)
   }, [heatGeo])
+
+  useEffect(() => {
+    const map = mapRef.current?.getMap()
+    if (!map || !routeDots) return
+    const apply = () => {
+      const src = map.getSource('corridor-route-dots') as
+        | { setData?: (d: typeof routeDots) => void }
+        | undefined
+      if (src?.setData) src.setData(routeDots)
+    }
+    if (map.isStyleLoaded()) apply()
+    else map.once('idle', apply)
+  }, [routeDots])
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
@@ -367,21 +425,30 @@ export function MapView({
                 ],
               }}
             />
+          </Source>
+        )}
+
+        {routeDots && (
+          <Source id="corridor-route-dots" type="geojson" data={routeDots}>
             <Layer
               id="corridor-heat-circles"
               type="circle"
               paint={{
-                'circle-radius': [
+                'circle-radius': ['interpolate', ['linear'], ['get', 'weight'], 0.05, 4, 1, 9],
+                'circle-color': [
                   'interpolate',
                   ['linear'],
                   ['get', 'weight'],
                   0.05,
-                  6,
+                  '#2e7d32',
+                  0.4,
+                  '#f9a825',
+                  0.7,
+                  '#ef6c00',
                   1,
-                  22,
+                  '#c62828',
                 ],
-                'circle-color': layer === 'snow' ? '#90a4ae' : layer === 'rain' ? '#0288d1' : layer === 'wind' ? '#1565c0' : '#ef6c00',
-                'circle-opacity': 0.55,
+                'circle-opacity': ['interpolate', ['linear'], ['get', 'weight'], 0.05, 0.35, 1, 0.8],
                 'circle-stroke-width': 1,
                 'circle-stroke-color': '#ffffff',
               }}
