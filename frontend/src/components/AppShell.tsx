@@ -1,6 +1,7 @@
 import { MobileHudSheet } from '@/components/MobileHudSheet'
 import { GlassBadge, GlassCard } from '@/components/liquid-glass'
 import { TruckMarker } from '@/components/TruckMarker'
+import { spotterGlassLive, useSpotterLiteMode } from '@/hooks/useSpotterLiteMode'
 import type { ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 
@@ -40,19 +41,22 @@ export function AppShell({
 }: Props) {
   const shellRef = useRef<HTMLDivElement>(null)
   const isLg = useIsLg()
+  const liteMode = useSpotterLiteMode()
   const showRoutes = hasRoutes || routesPanel != null
+  const glassLive = spotterGlassLive(liteMode, isLg)
 
   return (
     <div
       ref={shellRef}
       className="spotter-shell relative h-[100dvh] w-full overflow-hidden bg-[#0a1628]"
       data-routes-open={routesPanel ? 'true' : 'false'}
+      data-lite={liteMode ? 'true' : undefined}
     >
       <div className="absolute inset-0 z-0">{map}</div>
 
       <header className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top,0px))] sm:px-4">
         <GlassCard
-          live={isLg}
+          live={glassLive}
           blur={4}
           tint={0.82}
           className="pointer-events-auto flex w-full max-w-2xl items-center gap-2.5 rounded-2xl px-3 py-2 shadow-lg"

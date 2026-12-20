@@ -1,3 +1,4 @@
+import { spotterGlassLive } from '@/hooks/useSpotterLiteMode'
 import { GlassCard, GlassTabs } from '@/components/liquid-glass'
 import { RangeSlider } from '@/components/liquid-glass/controls/RangeSlider'
 import { Pause, Play } from 'lucide-react'
@@ -5,6 +6,7 @@ import { Pause, Play } from 'lucide-react'
 export type HeatmapLayer = 'composite' | 'wind' | 'rain' | 'snow'
 
 interface Props {
+  liteMode?: boolean
   hour: number
   maxHour: number
   driveHours: number
@@ -33,6 +35,7 @@ const layerOptions: { id: HeatmapLayer; label: string; hint: string }[] = [
 ]
 
 export function HeatmapControls({
+  liteMode = false,
   hour,
   maxHour,
   driveHours,
@@ -57,7 +60,7 @@ export function HeatmapControls({
         right: 'var(--spotter-map-inset-right)',
       }}
     >
-      <GlassCard live tint={0.82} className="rounded-2xl px-3 py-2.5 shadow-xl">
+      <GlassCard live={spotterGlassLive(liteMode)} blur={4} tint={0.82} className="rounded-2xl px-3 py-2.5 shadow-xl">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-xs font-bold">Timeline</span>
           <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
@@ -111,8 +114,8 @@ export function HeatmapControls({
           showValue={false}
           size="sm"
           color="#0d47a1"
-          lensScale={0.65}
-          motionSmoothing={80}
+          lensScale={liteMode ? 0 : 0.65}
+          motionSmoothing={liteMode ? 0 : 80}
           className="max-w-none"
         />
         <div className="mt-1.5">

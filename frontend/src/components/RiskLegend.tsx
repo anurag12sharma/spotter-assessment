@@ -12,12 +12,14 @@ const stops = ['#2e7d32', '#f9a825', '#ef6c00', '#c62828']
 
 interface Props {
   layer: HeatmapLayer
+  liteMode?: boolean
 }
 
-export function RiskLegend({ layer }: Props) {
+export function RiskLegend({ layer, liteMode = false }: Props) {
   return (
     <GlassCard
-      live
+      live={!liteMode}
+      blur={4}
       tint={0.82}
       className="pointer-events-none absolute z-20 rounded-xl px-2.5 py-1.5 shadow-md"
       style={{

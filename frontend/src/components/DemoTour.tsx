@@ -1,5 +1,6 @@
 import { GlassButton, GlassCard } from '@/components/liquid-glass'
 import { TruckGlyph } from '@/components/TruckMarker'
+import { useSpotterLiteMode } from '@/hooks/useSpotterLiteMode'
 import { riskColors } from '@/theme'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 
@@ -60,6 +61,7 @@ interface Props {
 }
 
 export function DemoTour({ open, onDismiss }: Props) {
+  const liteMode = useSpotterLiteMode()
   const [step, setStep] = useState(0)
   const dialogRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -122,7 +124,7 @@ export function DemoTour({ open, onDismiss }: Props) {
         className="tour-card relative z-10 w-full max-w-xl rounded-3xl bg-[#0a1628] outline-none"
       >
         <GlassCard
-          live
+          live={!liteMode}
           tint={0.82}
           blur={4}
           className="flex max-h-[min(680px,calc(100dvh-1.5rem))] flex-col rounded-3xl p-4 shadow-2xl sm:p-5"

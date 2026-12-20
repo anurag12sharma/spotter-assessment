@@ -291,6 +291,10 @@ body {
   }
 }
 
+.spotter-shell[data-lite='true'] .checkpoint-marker--pulse {
+  animation: none;
+}
+
 /* Truck icon. Same mark in the header, on the map, and in the tour timeline. */
 .truck-marker {
   display: block;

@@ -22,6 +22,7 @@ Run backend (`python manage.py runserver`) and frontend (`npm run dev`). Set `HE
 | M2 | Tap sheet → **Plan** tab; Dallas / Houston → plan succeeds; sheet can switch to **Routes** | |
 | M3 | **Timeline** sits above the sheet; slider + play work; no horizontal page scroll | |
 | M4 | Minimize sheet → peek bar only; route explanation dialog scrolls scorecard if needed | |
+| M5 | Map pan/zoom feels responsive (lite mode: static glass, no live refraction on HUD) | |
 
 DevTools: 390×844 and 360×800 before redeploy; physical Safari/Chrome on Firebase URL after deploy.
 

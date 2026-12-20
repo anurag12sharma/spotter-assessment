@@ -90,7 +90,7 @@ export function MobileHudSheet({
             </GlassCard>
           </button>
         ) : (
-          <GlassCard live tint={0.82} blur={4} className="flex max-h-[min(85dvh,calc(100dvh-env(safe-area-inset-bottom,0px)-4rem))] flex-col overflow-hidden rounded-2xl shadow-xl">
+          <GlassCard blur={4} tint={0.82} className="flex max-h-[min(85dvh,calc(100dvh-env(safe-area-inset-bottom,0px)-4rem))] flex-col overflow-hidden rounded-2xl shadow-xl">
             <div className="relative z-10 flex shrink-0 items-center gap-2 border-b border-current/10 px-2 py-2">
               <span className="mx-auto h-1 w-10 shrink-0 rounded-full bg-white/35" aria-hidden />
               <button

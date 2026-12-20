@@ -9,6 +9,7 @@ import dayjs from 'dayjs'
 import { MapPin, Target } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { spotterToaster } from '@/spotter-toast'
+import { useSpotterLiteMode } from '@/hooks/useSpotterLiteMode'
 import type { AutosuggestItem } from '@/types'
 
 function toastFormError(description: string) {
@@ -54,13 +55,15 @@ async function ensurePlace(
 function SuggestList({
   items,
   onPick,
+  liteMode,
 }: {
   items: AutosuggestItem[]
   onPick: (item: AutosuggestItem) => void
+  liteMode: boolean
 }) {
   if (!items.length) return null
   return (
-    <GlassCard live tint={0.82} className="absolute top-full right-0 left-0 z-50 mt-1 max-h-40 rounded-xl p-1 shadow-lg">
+    <GlassCard live={!liteMode} blur={4} tint={0.82} className="absolute top-full right-0 left-0 z-50 mt-1 max-h-40 rounded-xl p-1 shadow-lg">
       <ul className="relative z-10 m-0 max-h-[9.5rem] list-none overflow-x-hidden overflow-y-auto overscroll-contain p-0">
         {items.map((item) => (
           <li key={item.id}>
@@ -81,6 +84,8 @@ function SuggestList({
 const fieldLabel = 'mb-1 text-xs font-semibold'
 
 export function TripForm({ loading, onSubmit, submitError, planSucceeded, compact }: Props) {
+  const liteMode = useSpotterLiteMode()
+  const sliderLens = liteMode ? 0 : 0.65
   const [origin, setOrigin] = useState<AutosuggestItem | null>(null)
   const [destination, setDestination] = useState<AutosuggestItem | null>(null)
   const [originInput, setOriginInput] = useState('')
@@ -206,6 +211,7 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
           />
           {showOriginList && (
             <SuggestList
+              liteMode={liteMode}
               items={originOptions}
               onPick={(item) => {
                 setOrigin(item)
@@ -249,6 +255,7 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
           />
           {showDestList && (
             <SuggestList
+              liteMode={liteMode}
               items={destOptions}
               onPick={(item) => {
                 setDestination(item)
@@ -283,7 +290,8 @@ export function TripForm({ loading, onSubmit, submitError, planSucceeded, compac
           editableValue
           size="sm"
           color="#0d47a1"
-          lensScale={0.65}
+          lensScale={sliderLens}
+          motionSmoothing={liteMode ? 0 : 80}
         />
       </div>
 

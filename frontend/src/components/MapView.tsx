@@ -7,6 +7,7 @@ import type { Checkpoint, HeatmapData, Place, RouteOption } from '../types'
 import { riskColors } from '../theme'
 import { checkpointVisual, positionAlongRoute, simTimeMs } from '../utils/routePosition'
 import type { DecidingStop } from '../utils/tripInsights'
+import { useSpotterLiteMode } from '@/hooks/useSpotterLiteMode'
 import { HeatmapControls, type HeatmapLayer } from './HeatmapControls'
 import { MapEmptyHint } from './MapEmptyHint'
 import { RiskLegend } from './RiskLegend'
@@ -96,9 +97,26 @@ function nearestCheckpointRisk(
   return best.risk
 }
 
-function routeColoredByRisk(route: RouteOption) {
+function routeSimplePolyline(route: RouteOption) {
+  return {
+    type: 'FeatureCollection' as const,
+    features: [
+      {
+        type: 'Feature' as const,
+        properties: {},
+        geometry: {
+          type: 'LineString' as const,
+          coordinates: route.polyline.map(([lat, lng]) => [lng, lat] as [number, number]),
+        },
+      },
+    ],
+  }
+}
+
+function routeColoredByRisk(route: RouteOption, segmentStep = 1) {
   const features = []
-  for (let i = 0; i < route.polyline.length - 1; i++) {
+  const step = Math.max(1, segmentStep)
+  for (let i = 0; i < route.polyline.length - 1; i += step) {
     const [lat, lng] = route.polyline[i]
     const risk = nearestCheckpointRisk(lat, lng, route.checkpoints)
     features.push({
@@ -227,8 +245,10 @@ export function MapView({
   planToken,
   decision,
 }: Props) {
+  const liteMode = useSpotterLiteMode()
   const mapRef = useRef<MapRef>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
+  const syncFrameRaf = useRef(0)
   const [mapReady, setMapReady] = useState(false)
   const [popup, setPopup] = useState<Checkpoint | null>(null)
   const [hourFloat, setHourFloat] = useState(0)
@@ -255,11 +275,15 @@ export function MapView({
 
   useEffect(() => {
     if (!playing) return
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    if (reduced) {
+    const stepped = liteMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    if (stepped) {
       const id = window.setInterval(() => {
-        setHourFloat((h) => (h >= maxHour ? 0 : h + 1))
-      }, 450)
+        setHourFloat((h) => {
+          const step = liteMode ? 0.25 : 1
+          const next = h + step
+          return next >= maxHour ? 0 : next
+        })
+      }, liteMode ? 350 : 450)
       return () => window.clearInterval(id)
     }
     let raf = 0
@@ -276,7 +300,7 @@ export function MapView({
     }
     raf = requestAnimationFrame(loop)
     return () => cancelAnimationFrame(raf)
-  }, [playing, maxHour])
+  }, [playing, maxHour, liteMode])
 
   const heatSlice = useMemo(() => {
     if (!heatmap?.time_slices.length) return null
@@ -288,15 +312,20 @@ export function MapView({
 
   const heatGeo = useMemo(() => {
     if (!heatSlice?.points.length) return null
+    let points = heatSlice.points
+    if (liteMode && points.length > 160) {
+      const stride = Math.ceil(points.length / 160)
+      points = points.filter((_, i) => i % stride === 0)
+    }
     return {
       type: 'FeatureCollection' as const,
-      features: heatSlice.points.map((p) => ({
+      features: points.map((p) => ({
         type: 'Feature' as const,
         properties: { weight: heatWeight(p, layer) },
         geometry: { type: 'Point' as const, coordinates: [p.lng, p.lat] },
       })),
     }
-  }, [heatSlice, layer])
+  }, [heatSlice, layer, liteMode])
 
   const routeDots = useMemo(() => {
     if (!heatSlice?.points.length || !selected) return null
@@ -347,10 +376,11 @@ export function MapView({
   useEffect(() => {
     const map = mapRef.current?.getMap()
     if (!map) return
+    if (liteMode) return
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (reduced) return
     map.easeTo({ pitch: playing ? 22 : 0, duration: playing ? 800 : 600 })
-  }, [playing])
+  }, [playing, liteMode])
 
   useEffect(() => {
     const map = mapRef.current?.getMap()
@@ -363,10 +393,13 @@ export function MapView({
     if (!(shell instanceof HTMLElement)) return
 
     const syncMapFrame = () => {
-      const map = mapRef.current?.getMap()
-      if (!map) return
-      map.resize()
-      if (bbox) frameCorridor(map, bbox, 0)
+      cancelAnimationFrame(syncFrameRaf.current)
+      syncFrameRaf.current = requestAnimationFrame(() => {
+        const map = mapRef.current?.getMap()
+        if (!map) return
+        map.resize()
+        if (bbox) frameCorridor(map, bbox, 0)
+      })
     }
 
     window.addEventListener('resize', syncMapFrame)
@@ -377,6 +410,7 @@ export function MapView({
     styleObs.observe(shell, { attributes: true, attributeFilter: ['style'] })
 
     return () => {
+      cancelAnimationFrame(syncFrameRaf.current)
       window.removeEventListener('resize', syncMapFrame)
       window.removeEventListener('orientationchange', syncMapFrame)
       resizeObs.disconnect()
@@ -420,14 +454,22 @@ export function MapView({
 
         {routes.map((route) => {
           const isSel = route.id === selected?.id
-          const geo = routeColoredByRisk(route)
+          const segStep =
+            liteMode && isSel ? Math.max(1, Math.floor((route.polyline.length - 1) / 72)) : 1
+          const geo =
+            liteMode && !isSel
+              ? routeSimplePolyline(route)
+              : routeColoredByRisk(route, liteMode ? segStep : 1)
           return (
             <Source key={route.id} id={`route-${route.id}`} type="geojson" data={geo}>
               <Layer
                 id={`route-line-${route.id}`}
                 type="line"
                 paint={{
-                  'line-color': isSel ? ['get', 'color'] : '#90a4ae',
+                  'line-color':
+                    isSel && geo.features.some((f) => f.properties && 'color' in f.properties)
+                      ? ['get', 'color']
+                      : '#90a4ae',
                   'line-width': isSel ? 6 : 3,
                   'line-opacity': isSel ? 0.95 : 0.4,
                 }}
@@ -444,7 +486,9 @@ export function MapView({
               paint={{
                 'heatmap-weight': ['get', 'weight'],
                 'heatmap-intensity': layer === 'composite' ? 1.4 : 1.8,
-                'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 5, 18, 9, 36, 12, 48],
+                'heatmap-radius': liteMode
+                  ? (['interpolate', ['linear'], ['zoom'], 5, 12, 9, 24, 12, 32] as const)
+                  : (['interpolate', ['linear'], ['zoom'], 5, 18, 9, 36, 12, 48] as const),
                 'heatmap-opacity': 0.72,
                 'heatmap-color': heatmapColorExpr(layer) as [
                   'interpolate',
@@ -457,7 +501,7 @@ export function MapView({
           </Source>
         )}
 
-        {routeDots && (
+        {routeDots && !liteMode && (
           <Source id="corridor-route-dots" type="geojson" data={routeDots}>
             <Layer
               id="corridor-heat-circles"
@@ -504,7 +548,10 @@ export function MapView({
 
         {selected?.checkpoints.map((cp, idx) => {
           const cpMs = new Date(cp.eta).getTime()
-          const vis = simMs !== null ? checkpointVisual(simMs, cpMs) : { opacity: 0.55, scale: 1, pulse: true }
+          const vis =
+            simMs !== null
+              ? checkpointVisual(simMs, cpMs)
+              : { opacity: 0.55, scale: 1, pulse: !liteMode }
           const decided = decision != null && sameStop(cp, decision.checkpoint)
           return (
             <Marker
@@ -600,8 +647,9 @@ export function MapView({
 
       {heatmap && routes.length > 0 && heatSlice && (
         <>
-          <RiskLegend layer={layer} />
+          <RiskLegend layer={layer} liteMode={liteMode} />
           <HeatmapControls
+            liteMode={liteMode}
             hour={hourFloat}
             maxHour={maxHour}
             driveHours={selected ? selected.duration_seconds / 3600 : 0}
