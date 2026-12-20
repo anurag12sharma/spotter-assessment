@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from datetime import datetime
@@ -37,6 +38,11 @@ class RouteGeometry:
 
 class HereClientError(Exception):
     pass
+
+
+def _route_dedup_key(route: "RouteGeometry") -> str:
+    """Distinct paths often share the same flexible-polyline prefix; hash full geometry."""
+    return hashlib.sha256(route.polyline.encode("utf-8")).hexdigest()
 
 
 class HereClient:
@@ -160,7 +166,7 @@ class HereClient:
             origin, destination, departure, load_weight_lb, alternatives=2
         )
         for r in primary:
-            key = r.polyline[:80]
+            key = _route_dedup_key(r)
             if key not in seen_polylines:
                 seen_polylines.add(key)
                 collected.append(r)
@@ -189,7 +195,7 @@ class HereClient:
                 alternatives=0,
             )
             for r in extra:
-                key = r.polyline[:80]
+                key = _route_dedup_key(r)
                 if key not in seen_polylines:
                     seen_polylines.add(key)
                     collected.append(r)
