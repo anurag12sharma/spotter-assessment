@@ -1,5 +1,4 @@
 import { ArrivalStrip, PanelCardHeader, StatTile } from '@/components/routePanelUi'
-import { RouteDurationCompare } from '@/components/routeCompareUi'
 import type { Checkpoint, RouteOption } from '@/types'
 import {
   arrivalLabel,

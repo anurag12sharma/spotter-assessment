@@ -1,13 +1,9 @@
-import {
-  ArrivalStrip,
-  PanelCardHeader,
-  StatTile,
-} from '@/components/routePanelUi'
+import { PanelCardHeader } from '@/components/routePanelUi'
 import { RouteExplanationDialog } from '@/components/RouteExplanationDialog'
 import { RouteWinSummary } from '@/components/RouteWinSummary'
 import type { PlanTripResponse, RouteOption } from '@/types'
-import { arrivalLabel, riskColor } from '@/utils/tripInsights'
-import { CalendarClock, ShieldCheck, Star } from 'lucide-react'
+import { riskColor } from '@/utils/tripInsights'
+import { ShieldCheck, Star } from 'lucide-react'
 
 interface Props {
   plan: PlanTripResponse
@@ -16,11 +12,7 @@ interface Props {
   departureAt: string
 }
 
-export function RouteRecommendedSummary({ plan, recommended, reason, departureAt }: Props) {
-  const s = recommended.summary
-  const elevatedMi = s.high_mi + s.severe_mi + s.no_travel_mi
-  const riskMilesLabel = elevatedMi > 0 ? `${elevatedMi.toFixed(1)} mi` : 'None'
-
+export function RouteRecommendedSummary({ plan, recommended, reason }: Props) {
   return (
     <div className="rounded-xl border border-emerald-500/20 bg-black/10 px-3 py-3">
       <PanelCardHeader

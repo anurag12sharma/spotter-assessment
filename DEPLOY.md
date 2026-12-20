@@ -4,10 +4,22 @@ Local plan API works (`POST /api/v1/trips/plan` → **200**). These steps publis
 
 ## Prerequisites
 
-1. [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (`gcloud`)
-2. [Firebase CLI](https://firebase.google.com/docs/cli): `npm install -g firebase-tools`
-3. GCP project with billing enabled
+1. [Google Cloud SDK](https://cloud.google.com/sdk/docs/install) (`gcloud`) — **not installed in PATH on this machine yet**; install and reopen the terminal.
+2. Firebase CLI: `npx firebase-tools` (no global install required) or `npm install -g firebase-tools`
+3. GCP project with **Blaze (pay-as-you-go) billing** — required for Firebase Hosting → Cloud Run rewrites
 4. HERE API key (same as local `.env`)
+
+### Automated scripts (Windows PowerShell)
+
+From repo root, after `gcloud` is installed:
+
+```powershell
+$env:GCP_PROJECT_ID = "YOUR_PROJECT_ID"
+.\scripts\gcp-one-time-setup.ps1 -ProjectId $env:GCP_PROJECT_ID   # once per project
+.\scripts\deploy.ps1
+```
+
+The deploy script builds the SPA with `VITE_API_BASE_URL=/api/v1`, runs Cloud Build, and publishes Firebase Hosting.
 
 ## 1. One-time GCP setup
 

@@ -13,8 +13,10 @@ steps:
       - --region=us-central1
       - --platform=managed
       - --allow-unauthenticated
+      - --timeout=300
+      - --memory=512Mi
       - --set-secrets=HERE_API_KEY=HERE_API_KEY:latest,DJANGO_SECRET_KEY=DJANGO_SECRET_KEY:latest
-      - --set-env-vars=DJANGO_DEBUG=false,CORS_ALLOWED_ORIGINS=$_CORS_ORIGINS
+      - --set-env-vars=DJANGO_DEBUG=false,DJANGO_ALLOWED_HOSTS=*,CORS_ALLOWED_ORIGINS=$_CORS_ORIGINS
 images:
   - gcr.io/$PROJECT_ID/spotter-weather-api:$SHORT_SHA
 substitutions:
