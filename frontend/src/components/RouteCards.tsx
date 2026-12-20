@@ -68,6 +68,8 @@ export function RouteCards({
           recommended={recommended}
           departureAt={departureAt}
           worst={worst}
+          origin={plan.origin}
+          destination={plan.destination}
         />
       )}
 

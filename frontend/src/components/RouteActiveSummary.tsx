@@ -1,11 +1,13 @@
+import { GlassButton } from '@/components/liquid-glass'
 import { ArrivalStrip, PanelCardHeader, StatTile } from '@/components/routePanelUi'
-import type { Checkpoint, RouteOption } from '@/types'
+import type { Checkpoint, Place, RouteOption } from '@/types'
+import { buildGoogleMapsDirectionsUrl } from '@/utils/googleMaps'
 import {
   arrivalLabel,
   riskColor,
   timeDeltaVsRecommended,
 } from '@/utils/tripInsights'
-import { AlertTriangle, CalendarClock, MapPin, Route } from 'lucide-react'
+import { AlertTriangle, CalendarClock, ExternalLink, MapPin, Route } from 'lucide-react'
 
 function WatchAlongRoute({ worst }: { worst: Checkpoint }) {
   const time = new Date(worst.eta).toLocaleTimeString(undefined, {
@@ -46,9 +48,18 @@ interface Props {
   recommended: RouteOption | undefined
   departureAt: string
   worst: Checkpoint | null
+  origin: Place
+  destination: Place
 }
 
-export function RouteActiveSummary({ active, recommended, departureAt, worst }: Props) {
+export function RouteActiveSummary({
+  active,
+  recommended,
+  departureAt,
+  worst,
+  origin,
+  destination,
+}: Props) {
   const s = active.summary
   const elevatedMi = s.high_mi + s.severe_mi + s.no_travel_mi
   const riskMilesLabel = elevatedMi > 0 ? `${elevatedMi.toFixed(1)} mi` : 'None'
@@ -78,6 +89,26 @@ export function RouteActiveSummary({ active, recommended, departureAt, worst }: 
         <StatTile label="Distance" value={`${active.distance_mi} mi`} />
         <StatTile label="Elevated" value={riskMilesLabel} />
       </div>
+
+      <GlassButton
+        type="button"
+        size="sm"
+        material="clear"
+        className="mt-2.5 w-full"
+        icon={<ExternalLink aria-hidden />}
+        iconPosition="end"
+        aria-label={`Open Route ${active.id} in Google Maps in a new tab`}
+        onClick={() => {
+          const url = buildGoogleMapsDirectionsUrl({
+            origin,
+            destination,
+            polyline: active.polyline,
+          })
+          window.open(url, '_blank', 'noopener,noreferrer')
+        }}
+      >
+        Open Route {active.id} in Google Maps
+      </GlassButton>
 
       <ArrivalStrip icon={<CalendarClock className="size-3.5" aria-hidden />}>
         Arrive {arrivalLabel(departureAt, active.duration_seconds)}
