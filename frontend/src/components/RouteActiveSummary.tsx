@@ -65,7 +65,7 @@ export function RouteActiveSummary({ active, recommended, departureAt, worst }: 
         title={`Route ${active.id}`}
         badge={
           <span
-            className="shrink-0 rounded-full px-2.5 py-1 text-center text-[11px] font-bold capitalize text-white"
+            className="max-w-[9rem] shrink-0 truncate rounded-full px-2.5 py-1 text-center text-[11px] font-bold capitalize text-white"
             style={{ backgroundColor: riskColor(active.summary.average_risk_label ?? 'unknown') }}
           >
             {active.summary.average_risk_label ?? 'unknown'} avg

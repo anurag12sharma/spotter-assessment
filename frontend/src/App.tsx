@@ -1,6 +1,6 @@
 import { planTrip } from '@/api/client'
 import { AppShell, HudChip } from '@/components/AppShell'
-import { GlassCard, GlassStyles } from '@/components/liquid-glass'
+import { GlassStyles } from '@/components/liquid-glass'
 import { GlassToaster } from '@/components/liquid-glass/glass-toast'
 import { spotterToaster } from '@/spotter-toast'
 import { DemoTour, hasSeenTour, markTourSeen } from '@/components/DemoTour'
@@ -19,6 +19,7 @@ function App() {
   const [result, setResult] = useState<PlanTripResponse | null>(null)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [planSucceeded, setPlanSucceeded] = useState(false)
+  const [mobileRoutesPulse, setMobileRoutesPulse] = useState(0)
   const [tourOpen, setTourOpen] = useState(() => !hasSeenTour())
   const [tourReplay, setTourReplay] = useState(0)
 
@@ -33,6 +34,7 @@ function App() {
       setResult(data)
       setSelectedId(data.recommended_route_id)
       setPlanSucceeded(true)
+      setMobileRoutesPulse((n) => n + 1)
       spotterToaster('Route planned', {
         description: `Recommended: Route ${data.recommended_route_id}`,
       })
@@ -83,47 +85,31 @@ function App() {
       </>
     ) : null
 
-  const mobileMenu = (
-    <>
-      <GlassCard live tint={0.82} className="pointer-events-auto rounded-2xl p-3 shadow-lg">
-        <TripForm
-          loading={mutation.isPending}
-          onSubmit={handleSubmit}
-          submitError={null}
-          planSucceeded={planSucceeded}
-          compact
-        />
-      </GlassCard>
-      {result && (
-        <GlassCard live tint={0.82} className="pointer-events-auto rounded-2xl p-3 shadow-lg">
-          <div className="relative z-10 max-h-72 overflow-x-hidden overflow-y-auto overscroll-contain">
-            <RouteCards
-              plan={result}
-              routes={result.routes}
-              selectedId={selectedId}
-              recommendedId={result.recommended_route_id}
-              reason={result.recommendation_reason}
-              departureAt={result.departure_at}
-              onSelect={setSelectedId}
-            />
-          </div>
-        </GlassCard>
-      )}
-    </>
-  )
+  const routeCards = result ? (
+    <RouteCards
+      plan={result}
+      routes={result.routes}
+      selectedId={selectedId}
+      recommendedId={result.recommended_route_id}
+      reason={result.recommendation_reason}
+      departureAt={result.departure_at}
+      onSelect={setSelectedId}
+    />
+  ) : null
 
   return (
   <>
       <GlassStyles />
       <GlassToaster toaster={spotterToaster} title="Spotter" />
       {result?.mock && (
-        <p className="absolute top-0 z-50 w-full bg-amber-100 px-4 py-1 text-center text-sm text-amber-900">
+        <p className="absolute top-[env(safe-area-inset-top,0px)] z-50 w-full bg-amber-100 px-4 py-1 text-center text-sm text-amber-900">
           Mock mode — set HERE_API_KEY on the backend for live routing.
         </p>
       )}
       <AppShell
         topSummary={topSummary}
-        mobileMenu={mobileMenu}
+        hasRoutes={!!result}
+        planJustSucceeded={mobileRoutesPulse}
         onShowTour={() => {
           if (!mutation.isPending) setTourReplay((count) => count + 1)
         }}
@@ -135,19 +121,16 @@ function App() {
             planSucceeded={planSucceeded}
           />
         }
-        routesPanel={
-          result ? (
-            <RouteCards
-              plan={result}
-              routes={result.routes}
-              selectedId={selectedId}
-              recommendedId={result.recommended_route_id}
-              reason={result.recommendation_reason}
-              departureAt={result.departure_at}
-              onSelect={setSelectedId}
-            />
-          ) : null
+        mobilePlanPanel={
+          <TripForm
+            loading={mutation.isPending}
+            onSubmit={handleSubmit}
+            submitError={null}
+            planSucceeded={planSucceeded}
+            compact
+          />
         }
+        routesPanel={routeCards}
         map={
           <MapView
             routes={result?.routes ?? []}

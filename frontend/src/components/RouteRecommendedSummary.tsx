@@ -22,7 +22,7 @@ export function RouteRecommendedSummary({ plan, recommended, reason }: Props) {
         title={`Route ${recommended.id} · recommended`}
         badge={
           <span
-            className="flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-bold capitalize text-white"
+            className="flex max-w-[10rem] shrink-0 items-center gap-1 truncate rounded-full px-2.5 py-1 text-[11px] font-bold capitalize text-white"
             style={{
               backgroundColor: riskColor(recommended.summary.average_risk_label ?? 'unknown'),
             }}

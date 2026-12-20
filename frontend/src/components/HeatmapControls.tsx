@@ -51,15 +51,14 @@ export function HeatmapControls({
 
   return (
     <div
-      className="pointer-events-auto absolute z-30"
+      className="pointer-events-auto absolute z-30 max-lg:bottom-[calc(var(--spotter-mobile-sheet-h,4rem)+var(--spotter-edge))] lg:bottom-[var(--spotter-edge)]"
       style={{
         left: 'var(--spotter-map-inset-left)',
         right: 'var(--spotter-map-inset-right)',
-        bottom: 'var(--spotter-edge)',
       }}
     >
       <GlassCard live tint={0.82} className="rounded-2xl px-3 py-2.5 shadow-xl">
-        <div className="flex items-center gap-2">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
           <span className="text-xs font-bold">Timeline</span>
           <span className="rounded-full bg-[#0d47a1] px-2 py-0.5 text-[11px] font-semibold text-white tabular-nums">
             +{hour.toFixed(1)}h

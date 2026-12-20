@@ -1,33 +1,68 @@
+import { MobileHudSheet } from '@/components/MobileHudSheet'
 import { GlassBadge, GlassCard } from '@/components/liquid-glass'
 import { TruckMarker } from '@/components/TruckMarker'
 import type { ReactNode } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 interface Props {
   map: ReactNode
   planPanel: ReactNode
+  mobilePlanPanel?: ReactNode
   routesPanel: ReactNode | null
+  hasRoutes?: boolean
+  planJustSucceeded?: number
   topSummary?: ReactNode
-  mobileMenu?: ReactNode
   onShowTour?: () => void
 }
 
-export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, onShowTour }: Props) {
+function useIsLg() {
+  const [isLg, setIsLg] = useState(
+    () => typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches,
+  )
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1024px)')
+    const apply = () => setIsLg(mq.matches)
+    mq.addEventListener('change', apply)
+    return () => mq.removeEventListener('change', apply)
+  }, [])
+  return isLg
+}
+
+export function AppShell({
+  map,
+  planPanel,
+  mobilePlanPanel,
+  routesPanel,
+  hasRoutes = false,
+  planJustSucceeded,
+  topSummary,
+  onShowTour,
+}: Props) {
+  const shellRef = useRef<HTMLDivElement>(null)
+  const isLg = useIsLg()
+  const showRoutes = hasRoutes || routesPanel != null
+
   return (
     <div
-      className="spotter-shell relative h-full w-full overflow-hidden bg-[#0a1628]"
+      ref={shellRef}
+      className="spotter-shell relative h-[100dvh] w-full overflow-hidden bg-[#0a1628]"
       data-routes-open={routesPanel ? 'true' : 'false'}
     >
       <div className="absolute inset-0 z-0">{map}</div>
 
-      <header className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex justify-center px-3 pt-3 sm:px-4">
+      <header className="pointer-events-none absolute top-0 right-0 left-0 z-10 flex justify-center px-3 pt-[max(0.75rem,env(safe-area-inset-top,0px))] sm:px-4">
         <GlassCard
-          live
+          live={isLg}
+          blur={4}
           tint={0.82}
           className="pointer-events-auto flex w-full max-w-2xl items-center gap-2.5 rounded-2xl px-3 py-2 shadow-lg"
         >
           <TruckMarker size="sm" heading={90} />
           <div className="min-w-0 flex-1">
-            <h1 className="truncate text-sm font-bold sm:text-base">Spotter Weather Routing</h1>
+            <h1 className="truncate text-sm font-bold sm:text-base">
+              <span className="sm:hidden">Spotter Routing</span>
+              <span className="hidden sm:inline">Spotter Weather Routing</span>
+            </h1>
           </div>
           {onShowTour && (
             <button
@@ -70,9 +105,13 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
         </div>
       )}
 
-      <div className="pointer-events-none absolute top-16 right-3 left-3 z-20 flex max-h-[calc(100vh-5.5rem)] flex-col gap-2 overflow-y-auto lg:hidden">
-        {mobileMenu}
-      </div>
+      <MobileHudSheet
+        shellRef={shellRef}
+        planPanel={mobilePlanPanel ?? planPanel}
+        routesPanel={routesPanel}
+        hasRoutes={showRoutes}
+        planJustSucceeded={planJustSucceeded}
+      />
     </div>
   )
 }

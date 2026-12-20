@@ -105,7 +105,7 @@ function ExplanationBody({ recommended, explanation }: { recommended: RouteOptio
       <div>
         <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide opacity-75">Route scorecard</p>
         <div className="overflow-x-auto rounded-lg border border-current/10">
-          <table className="w-full min-w-[420px] border-collapse text-left text-[12px]">
+          <table className="w-full min-w-[18rem] border-collapse text-left text-[12px] sm:min-w-[420px]">
             <thead>
               <tr className="border-b border-current/10 bg-black/15">
                 <th className="px-2 py-1.5 font-semibold">Metric</th>

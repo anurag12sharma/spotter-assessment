@@ -228,6 +228,8 @@ export function MapView({
   decision,
 }: Props) {
   const mapRef = useRef<MapRef>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [mapReady, setMapReady] = useState(false)
   const [popup, setPopup] = useState<Checkpoint | null>(null)
   const [hourFloat, setHourFloat] = useState(0)
   const [playing, setPlaying] = useState(false)
@@ -356,7 +358,34 @@ export function MapView({
     frameCorridor(map, bbox, 800)
   }, [bbox, routes.length])
 
+  useEffect(() => {
+    const shell = wrapRef.current?.closest('.spotter-shell')
+    if (!(shell instanceof HTMLElement)) return
+
+    const syncMapFrame = () => {
+      const map = mapRef.current?.getMap()
+      if (!map) return
+      map.resize()
+      if (bbox) frameCorridor(map, bbox, 0)
+    }
+
+    window.addEventListener('resize', syncMapFrame)
+    window.addEventListener('orientationchange', syncMapFrame)
+    const resizeObs = new ResizeObserver(syncMapFrame)
+    resizeObs.observe(shell)
+    const styleObs = new MutationObserver(syncMapFrame)
+    styleObs.observe(shell, { attributes: true, attributeFilter: ['style'] })
+
+    return () => {
+      window.removeEventListener('resize', syncMapFrame)
+      window.removeEventListener('orientationchange', syncMapFrame)
+      resizeObs.disconnect()
+      styleObs.disconnect()
+    }
+  }, [bbox, mapReady])
+
   const handleMapLoad = () => {
+    setMapReady(true)
     const map = mapRef.current?.getMap()
     if (!map) return
     map.resize()
@@ -378,7 +407,7 @@ export function MapView({
   const showEmptyHint = routes.length === 0 && !planning
 
   return (
-    <div className="relative h-full min-h-[100dvh] w-full">
+    <div ref={wrapRef} className="relative h-full min-h-[100dvh] w-full">
       <Map
         ref={mapRef}
         initialViewState={{ longitude: -96.5, latitude: 39.5, zoom: 4, pitch: 0 }}
