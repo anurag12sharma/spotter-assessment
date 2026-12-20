@@ -57,7 +57,7 @@ export function PlanningDialog({ open }: { open: boolean }) {
 
   return (
     <GlassDialog open={open} onOpenChange={() => {}} modal>
-      <GlassDialogContent dim={0.5} tint={0.86} blur={8} optics={PANE} className="text-left">
+      <GlassDialogContent dim={0.5} tint={0.86} blur={8} optics={PANE} className="w-[min(32rem,calc(100%-2rem))]! text-left">
         <div className="flex items-baseline justify-between gap-3">
           <GlassDialogTitle>Planning your trip</GlassDialogTitle>
           <span className="text-xs font-semibold tabular-nums opacity-60">{clock(elapsed)}</span>

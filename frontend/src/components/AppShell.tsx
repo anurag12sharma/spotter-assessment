@@ -56,14 +56,14 @@ export function AppShell({ map, planPanel, routesPanel, topSummary, mobileMenu, 
       </div>
 
       {routesPanel && (
-        <div className="pointer-events-none absolute top-[calc(var(--spotter-header-inset)+0.5rem)] right-3 bottom-[calc(var(--spotter-routes-bottom)+0.25rem)] z-20 hidden max-h-none lg:block">
+        <div className="pointer-events-none absolute top-1/2 right-4 z-20 hidden -translate-y-1/2 lg:block">
           <GlassCard
             live
             tint={0.82}
             blur={4}
-            className="pointer-events-auto flex h-full max-h-full w-[var(--spotter-routes-w)] flex-col rounded-2xl p-3 shadow-xl"
+            className="pointer-events-auto w-[var(--spotter-routes-w)] rounded-2xl p-3 shadow-xl"
           >
-            <div className="relative z-10 min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">
+            <div className="relative z-10 max-h-[var(--spotter-routes-max-h)] overflow-x-hidden overflow-y-auto overscroll-contain">
               {routesPanel}
             </div>
           </GlassCard>
