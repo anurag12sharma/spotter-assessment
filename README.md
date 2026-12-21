@@ -8,7 +8,7 @@ React + Django application that compares up to **three HERE truck routes**, samp
 |-------|-----|
 | GitHub | https://github.com/anurag12sharma/spotter-assessment |
 | Hosted app | https://spotter-assessment-518306.web.app |
-| Loom walkthrough | _Add your recording link — script: [LOOM_SCRIPT.md](LOOM_SCRIPT.md)_ |
+| Loom walkthrough | https://www.loom.com/share/7085dd54db7f4490808db81372953733 |
 
 **Local E2E verified:** `POST /api/v1/trips/plan` returns routes, checkpoints, recommendation, and heatmap (~60s first run while Open-Meteo loads).
 

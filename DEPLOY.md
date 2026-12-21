@@ -103,8 +103,8 @@ Update [firebase.json](firebase.json) `serviceId` if your Cloud Run service name
 | Item | URL |
 |------|-----|
 | GitHub | https://github.com/anurag12sharma/spotter-assessment |
-| Hosted app | _Firebase URL above_ |
-| Loom | _5–10 min — see LOOM_SCRIPT.md_ |
+| Hosted app | https://spotter-assessment-518306.web.app |
+| Loom | https://www.loom.com/share/7085dd54db7f4490808db81372953733 |
 
 Paste all three into Ena’s application form.
 

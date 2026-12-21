@@ -67,8 +67,8 @@ Update [README.md](README.md) **Live URLs**:
 | Asset | URL |
 |-------|-----|
 | GitHub | https://github.com/anurag12sharma/spotter-assessment |
-| Hosted app | `https://YOUR_PROJECT_ID.web.app` |
-| Loom | your recording link |
+| Hosted app | https://spotter-assessment-518306.web.app |
+| Loom | https://www.loom.com/share/7085dd54db7f4490808db81372953733 |
 
 ## Troubleshooting
 

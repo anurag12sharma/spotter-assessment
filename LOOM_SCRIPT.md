@@ -2,6 +2,7 @@
 
 **Live app:** https://spotter-assessment-518306.web.app/  
 **Repo:** https://github.com/anurag12sharma/spotter-assessment  
+**Loom:** https://www.loom.com/share/7085dd54db7f4490808db81372953733  
 **Target length:** 5–10 minutes (aim for **7–9**; reviewers want UI + logic + deploy, not a feature tour of every pixel).
 
 ---
@@ -267,8 +268,8 @@ Run second plan: **Load 45,000 lb**, same corridor, mention **wind load rules** 
 
 ## After upload
 
-1. Paste Loom link into **README.md** (Live URLs table).  
-2. Paste **GitHub + hosted + Loom** into Spotter application form.  
+1. ~~Paste Loom link into **README.md**~~ — done.  
+2. Paste **GitHub + hosted + Loom** into Spotter application form (if not already).  
 3. Watch once at 1.25×: audio clear, on-screen text readable, decisive factor legible.
 
 ---
